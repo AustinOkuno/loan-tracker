@@ -1,12 +1,23 @@
 import type { ImportBatch } from '../api/types';
-import { formatDuration, formatNumber, formatPercent, formatRowsPerSecond } from '../lib/format';
+import { formatDuration, formatNumber, formatPercent } from '../lib/format';
 
-function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
+function Stat({
+  label,
+  value,
+  unit,
+  testId,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  testId?: string;
+}) {
   return (
     <div className="rounded-lg bg-slate-50 px-3 py-2.5">
       <dt className="text-ink-muted text-xs font-medium">{label}</dt>
       <dd className="tabular text-ink mt-0.5 text-lg font-semibold" data-testid={testId}>
         {value}
+        {unit && <span className="text-ink-muted ml-1 text-xs font-medium">{unit}</span>}
       </dd>
     </div>
   );
@@ -22,7 +33,8 @@ export function ImportStats({ batch }: { batch: ImportBatch }) {
       <Stat label="Error rate" value={formatPercent(batch.errorRate, 2)} testId="stat-error-rate" />
       <Stat
         label="Throughput"
-        value={formatRowsPerSecond(batch.rowsPerSecond)}
+        value={formatNumber(batch.rowsPerSecond)}
+        unit="rows/s"
         testId="stat-rows-per-second"
       />
       <Stat label="Duration" value={formatDuration(batch.durationMs)} />

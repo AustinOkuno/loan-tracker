@@ -324,7 +324,7 @@ export function LoansPage() {
                         <StatusBadge status={loan.status} />
                         {loan.reason && loan.status !== 'Compliant' && (
                           <div
-                            className="text-ink-muted mt-1 max-w-64 truncate text-xs"
+                            className="text-ink-muted mt-1 max-w-52 truncate text-xs"
                             title={loan.reason}
                           >
                             {loan.reason}

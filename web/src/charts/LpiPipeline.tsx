@@ -45,12 +45,14 @@ export function LpiPipeline({ byLpiStage }: { byLpiStage: DashboardSummary['byLp
               }`}
               data-testid={`lpi-${stage}`}
             >
-              <span className="text-ink flex items-center gap-2 text-sm font-medium">
+              <span className="text-ink-muted text-xs font-medium tracking-wide uppercase">
+                Step {i + 1}
+              </span>
+              <span className="text-ink mt-1 flex items-center gap-2 text-sm font-medium whitespace-nowrap">
                 <Icon
-                  className={`size-4 ${stage === 'ForcePlace' ? 'text-status-lapsed' : 'text-navy-700'}`}
+                  className={`size-4 shrink-0 ${stage === 'ForcePlace' ? 'text-status-lapsed' : 'text-navy-700'}`}
                   aria-hidden
                 />
-                <span className="text-ink-muted text-xs">Step {i + 1}</span>
                 {LPI_META[stage].label}
               </span>
               <span className="mt-2 text-3xl font-semibold tracking-tight">
@@ -61,6 +63,13 @@ export function LpiPipeline({ byLpiStage }: { byLpiStage: DashboardSummary['byLp
           </li>
         ))}
       </ol>
+      <p className="text-ink-muted mt-4 text-sm">
+        <span className="text-ink tabular font-semibold">
+          {formatNumber(byLpiStage.firstNotice + byLpiStage.secondNotice + byLpiStage.forcePlace)}
+        </span>{' '}
+        loans are in the LPI workflow. Notices go to the borrower first; force-placed coverage is
+        billed to the loan.
+      </p>
     </Card>
   );
 }

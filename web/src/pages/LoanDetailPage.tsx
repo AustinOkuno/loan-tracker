@@ -14,7 +14,7 @@ import {
   formatDaysLapsed,
   formatDaysUntil,
   formatPercent,
-  humanize,
+  formatLoanType,
 } from '../lib/format';
 import { LPI_META } from '../lib/status';
 
@@ -137,7 +137,7 @@ function LoanDetailView({ loan }: { loan: LoanDetail }) {
         <Card title="Loan">
           <dl className="grid grid-cols-2 gap-4">
             <Field label="Lender">{loan.lenderName}</Field>
-            <Field label="Loan type">{humanize(loan.loanType)}</Field>
+            <Field label="Loan type">{formatLoanType(loan.loanType)}</Field>
             <Field label="Original balance">
               <span className="tabular">{formatCurrency(loan.originalBalance)}</span>
             </Field>

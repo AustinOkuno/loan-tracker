@@ -5,6 +5,7 @@ import {
   formatDaysLapsed,
   formatDaysUntil,
   formatDuration,
+  formatLoanType,
   formatPercent,
   formatRowsPerSecond,
   humanize,
@@ -53,5 +54,7 @@ describe('format', () => {
   it('humanizes PascalCase enum values', () => {
     expect(humanize('ExpiringSoon')).toBe('Expiring soon');
     expect(humanize('CompletedWithErrors')).toBe('Completed with errors');
+    expect(formatLoanType('Usda')).toBe('USDA');
+    expect(formatLoanType('Conventional')).toBe('Conventional');
   });
 });

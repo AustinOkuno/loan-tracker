@@ -25,8 +25,8 @@ export function Card({
       data-testid={rest['data-testid']}
     >
       {(title ?? actions) !== undefined && (
-        <header className="border-line flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
-          <div className="min-w-0">
+        <header className="border-line flex items-start justify-between gap-3 border-b px-5 py-4">
+          <div className="min-w-0 flex-1">
             {title !== undefined && <h2 className="text-ink text-base font-semibold">{title}</h2>}
             {description !== undefined && (
               <p className="text-ink-muted mt-0.5 text-sm">{description}</p>

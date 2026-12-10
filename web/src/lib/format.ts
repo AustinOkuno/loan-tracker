@@ -115,3 +115,17 @@ export function humanize(value: string): string {
   const spaced = value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
+
+const LOAN_TYPE_LABELS: Record<string, string> = {
+  Conventional: 'Conventional',
+  Fha: 'FHA',
+  Va: 'VA',
+  Usda: 'USDA',
+  Heloc: 'HELOC',
+  Jumbo: 'Jumbo',
+};
+
+/** API loan type enum (`Fha`, `Usda`, …) → display label with proper acronyms. */
+export function formatLoanType(value: string): string {
+  return LOAN_TYPE_LABELS[value] ?? humanize(value);
+}

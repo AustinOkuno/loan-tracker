@@ -20,7 +20,7 @@ export function ImportsPage() {
         title="Imports"
         description="Upload lender portfolio files and review import quality."
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
+      <div className="grid gap-6">
         <Card title="Upload a lender file">
           <UploadForm />
         </Card>

@@ -15,7 +15,7 @@ import type { DashboardSummary } from '../api/types';
 import { formatNumber } from '../lib/format';
 import { STATUS_META } from '../lib/status';
 import { ChartCard, DataTable, TooltipBox } from './ChartCard';
-import { AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
+import { ANIMATE, AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
 
 const HEIGHT = 200;
 // Within 30 days is the ExpiringSoon window, so it wears the warning color; 60/90 are look-ahead.
@@ -80,6 +80,7 @@ export function ExpiringChart({ expiring }: { expiring: DashboardSummary['expiri
                 }}
               />
               <Bar
+                isAnimationActive={ANIMATE}
                 dataKey="count"
                 barSize={24}
                 radius={[4, 4, 0, 0]}

@@ -15,7 +15,7 @@ import { COVERAGE_STATUSES, type CoverageStatus, type StatusCounts } from '../ap
 import { formatNumber, formatPercent } from '../lib/format';
 import { STATUS_META } from '../lib/status';
 import { ChartCard, DataTable, TooltipBox } from './ChartCard';
-import { AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
+import { ANIMATE, AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
 
 interface Row {
   status: CoverageStatus;
@@ -106,6 +106,7 @@ export function StatusBreakdownChart({
                 }}
               />
               <Bar
+                isAnimationActive={ANIMATE}
                 dataKey="count"
                 barSize={22}
                 radius={[0, 4, 4, 0]}
