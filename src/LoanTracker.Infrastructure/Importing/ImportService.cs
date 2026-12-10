@@ -121,6 +121,33 @@ public sealed partial class ImportService(
                 errors.Clear();
             }
 
+            async Task ReadAllAsync()
+            {
+                await foreach (var result in reader.ReadAsync(file, profile, today, cancellationToken).ConfigureAwait(false))
+                {
+                    batch.TotalRows++;
+
+                    if (result.IsValid && chunkNumbers.Add(result.Record!.LoanNumber))
+                    {
+                        batch.AcceptedRows++;
+                        loans.Add(ToLoan(result.Record, today));
+                        if (loans.Count >= ChunkSize)
+                        {
+                            await FlushAsync().ConfigureAwait(false);
+                        }
+
+                        continue;
+                    }
+
+                    batch.RejectedRows++;
+                    errors.AddRange(ErrorsFor(result));
+                    if (errors.Count >= ErrorChunkSize)
+                    {
+                        await FlushAsync().ConfigureAwait(false);
+                    }
+                }
+            }
+
             try
             {
                 await ReadAllAsync().ConfigureAwait(false);
@@ -134,33 +161,6 @@ public sealed partial class ImportService(
 
             await FlushAsync().ConfigureAwait(false);
             batch.Status = batch.RejectedRows > 0 ? ImportStatus.CompletedWithErrors : ImportStatus.Completed;
-
-            async Task ReadAllAsync()
-            {
-            await foreach (var result in reader.ReadAsync(file, profile, today, cancellationToken).ConfigureAwait(false))
-            {
-                batch.TotalRows++;
-
-                if (result.IsValid && chunkNumbers.Add(result.Record!.LoanNumber))
-                {
-                    batch.AcceptedRows++;
-                    loans.Add(ToLoan(result.Record, today));
-                    if (loans.Count >= ChunkSize)
-                    {
-                        await FlushAsync().ConfigureAwait(false);
-                    }
-
-                    continue;
-                }
-
-                batch.RejectedRows++;
-                errors.AddRange(ErrorsFor(result));
-                if (errors.Count >= ErrorChunkSize)
-                {
-                    await FlushAsync().ConfigureAwait(false);
-                }
-            }
-            }
         }
         catch (FileRejectedException ex)
         {
