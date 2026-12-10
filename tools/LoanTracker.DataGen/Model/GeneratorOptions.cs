@@ -22,4 +22,11 @@ internal sealed record GeneratorOptions
 
     /// <summary>Adds formatting noise that must still validate (whitespace, case, "$1,234.00", ZIP+4).</summary>
     public bool Messy { get; init; }
+
+    /// <summary>
+    /// Fraction of loans (0..1) whose principal balance shows one more payment than the base snapshot,
+    /// as in the next day's file. Uses its own seed stream, so 0 (the default) leaves output byte-identical
+    /// and any other value changes only the principal of the chosen loans. Used by the benchmark.
+    /// </summary>
+    public double ChangeRate { get; init; }
 }
