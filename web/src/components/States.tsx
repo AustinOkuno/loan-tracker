@@ -1,6 +1,6 @@
 import { AlertTriangle, Inbox, Loader2, RotateCw } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { errorMessage } from '../lib/errors';
 
 export function LoadingState({
   label = 'Loading…',
@@ -19,14 +19,6 @@ export function LoadingState({
       <span>{label}</span>
     </div>
   );
-}
-
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  if (error instanceof TypeError)
-    return 'Could not reach the API. Check that the backend is running.';
-  if (error instanceof Error) return error.message;
-  return 'Something went wrong.';
 }
 
 export function ErrorState({

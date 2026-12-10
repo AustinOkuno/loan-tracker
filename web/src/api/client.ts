@@ -37,11 +37,10 @@ export function buildUrl(path: string, query?: Record<string, QueryValue>): stri
   const url = new URL(`${API_BASE_URL}${path}`, origin);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined || value === null || value === '') continue;
-    if (Array.isArray(value)) {
-      for (const item of value as readonly (string | number)[])
-        url.searchParams.append(key, String(item));
+    if (typeof value === 'object') {
+      for (const item of value) url.searchParams.append(key, String(item));
     } else {
-      url.searchParams.set(key, String(value as string | number | boolean));
+      url.searchParams.set(key, String(value));
     }
   }
   return url.toString();

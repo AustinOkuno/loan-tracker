@@ -3,24 +3,19 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   LabelList,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type BarShapeProps,
 } from 'recharts';
 import type { DashboardSummary } from '../api/types';
 import { formatNumber } from '../lib/format';
 import { STATUS_META } from '../lib/status';
-import {
-  AXIS_TICK,
-  BASELINE_STROKE,
-  ChartCard,
-  DataTable,
-  GRID_STROKE,
-  TooltipBox,
-} from './ChartCard';
+import { ChartCard, DataTable, TooltipBox } from './ChartCard';
+import { AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
 
 const HEIGHT = 200;
 // Within 30 days is the ExpiringSoon window, so it wears the warning color; 60/90 are look-ahead.
@@ -84,10 +79,15 @@ export function ExpiringChart({ expiring }: { expiring: DashboardSummary['expiri
                   );
                 }}
               />
-              <Bar dataKey="count" barSize={24} radius={[4, 4, 0, 0]}>
-                {data.map((d) => (
-                  <Cell key={d.bucket} fill={d.color} />
-                ))}
+              <Bar
+                dataKey="count"
+                barSize={24}
+                radius={[4, 4, 0, 0]}
+                shape={(props: BarShapeProps) => {
+                  const row = props.payload as (typeof data)[number] | undefined;
+                  return <Rectangle {...props} fill={row?.color ?? props.fill} />;
+                }}
+              >
                 <LabelList
                   dataKey="count"
                   position="top"

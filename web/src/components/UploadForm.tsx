@@ -1,5 +1,5 @@
 import { Ban, Copy, Upload, XCircle } from 'lucide-react';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../api/client';
 import { useLenders, useUploadImport } from '../api/queries';
@@ -8,7 +8,7 @@ import { formatDateTime } from '../lib/format';
 import { FORMAT_EXTENSION } from '../lib/status';
 import { ImportStatusBadge } from './Badges';
 import { ErrorsByCode, ImportStats } from './ImportStats';
-import { errorMessage } from './States';
+import { errorMessage } from '../lib/errors';
 
 const controlClass =
   'block w-full rounded-md border border-line bg-white px-2.5 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:bg-slate-50';
@@ -82,14 +82,22 @@ export function UploadForm() {
   const lender = lenders.data?.find((l) => l.code === lenderCode);
   const extension = lender ? FORMAT_EXTENSION[lender.format] : undefined;
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!lender || !extension) return setValidation('Choose the lender that sent the file.');
-    if (!file) return setValidation('Choose a file to upload.');
-    if (!file.name.toLowerCase().endsWith(extension))
-      return setValidation(
+    if (!lender || !extension) {
+      setValidation('Choose the lender that sent the file.');
+      return;
+    }
+    if (!file) {
+      setValidation('Choose a file to upload.');
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith(extension)) {
+      setValidation(
         `${lender.code} sends ${lender.format.toUpperCase()} files. Choose a ${extension} file.`,
       );
+      return;
+    }
     setValidation(null);
     upload.mutate(
       { lenderCode: lender.code, file },

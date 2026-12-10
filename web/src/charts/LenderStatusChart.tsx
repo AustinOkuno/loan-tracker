@@ -3,14 +3,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { COVERAGE_STATUSES, type LenderStats } from '../api/types';
 import { formatNumber, formatPercent } from '../lib/format';
 import { STATUS_META } from '../lib/status';
-import {
-  AXIS_TICK,
-  BASELINE_STROKE,
-  ChartCard,
-  DataTable,
-  GRID_STROKE,
-  TooltipBox,
-} from './ChartCard';
+import { ChartCard, DataTable, TooltipBox } from './ChartCard';
+import { AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
 import { StatusLegend } from './StatusLegend';
 
 type Row = LenderStats & Record<string, unknown>;

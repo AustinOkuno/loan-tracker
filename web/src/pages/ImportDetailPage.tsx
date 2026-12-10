@@ -9,7 +9,8 @@ import { ErrorCodeBadge, ImportStatusBadge } from '../components/Badges';
 import { Card } from '../components/Card';
 import { ErrorsByCode, ImportStats } from '../components/ImportStats';
 import { Pagination } from '../components/Pagination';
-import { EmptyState, errorMessage, ErrorState, LoadingState } from '../components/States';
+import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { errorMessage } from '../lib/errors';
 import { downloadText, ERROR_CSV_COLUMNS, toCsv } from '../lib/csv';
 import { formatDateTime, formatNumber } from '../lib/format';
 

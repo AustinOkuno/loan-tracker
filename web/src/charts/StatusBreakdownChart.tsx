@@ -3,24 +3,19 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   LabelList,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type BarShapeProps,
 } from 'recharts';
 import { COVERAGE_STATUSES, type CoverageStatus, type StatusCounts } from '../api/types';
 import { formatNumber, formatPercent } from '../lib/format';
 import { STATUS_META } from '../lib/status';
-import {
-  AXIS_TICK,
-  BASELINE_STROKE,
-  ChartCard,
-  DataTable,
-  GRID_STROKE,
-  TooltipBox,
-} from './ChartCard';
+import { ChartCard, DataTable, TooltipBox } from './ChartCard';
+import { AXIS_TICK, BASELINE_STROKE, GRID_STROKE } from './theme';
 
 interface Row {
   status: CoverageStatus;
@@ -115,14 +110,17 @@ export function StatusBreakdownChart({
                 barSize={22}
                 radius={[0, 4, 4, 0]}
                 className="cursor-pointer"
+                shape={(props: BarShapeProps) => {
+                  const row = props.payload as Row | undefined;
+                  return (
+                    <Rectangle {...props} fill={row ? STATUS_META[row.status].color : props.fill} />
+                  );
+                }}
                 onClick={(entry) => {
                   const row = entry.payload as Row | undefined;
                   if (row) void navigate(`/loans?status=${row.status}`);
                 }}
               >
-                {data.map((row) => (
-                  <Cell key={row.status} fill={STATUS_META[row.status].color} />
-                ))}
                 <LabelList
                   dataKey="count"
                   position="right"

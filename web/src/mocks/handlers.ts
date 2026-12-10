@@ -126,10 +126,10 @@ export const handlers = [
     await delay(600);
     const form = await request.formData();
     const lenderCode = form.get('lenderCode');
+    const code = typeof lenderCode === 'string' ? lenderCode : '';
     const file = form.get('file');
-    const lender = lenders.find((l) => l.code === lenderCode);
-    if (!lender)
-      return problem(400, 'Unknown lender', `Lender '${String(lenderCode)}' is not configured.`);
+    const lender = lenders.find((l) => l.code === code);
+    if (!lender) return problem(400, 'Unknown lender', `Lender '${code}' is not configured.`);
     if (!(file instanceof File) || file.size === 0)
       return problem(400, 'Empty file', 'The uploaded file is empty.');
     const expected = EXTENSIONS[lender.format];

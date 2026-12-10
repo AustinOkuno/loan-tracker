@@ -17,8 +17,11 @@ async function enableMocks() {
 const router = createBrowserRouter(routes);
 const queryClient = createQueryClient();
 
+const container = document.getElementById('root');
+if (!container) throw new Error('Missing #root element');
+
 void enableMocks().then(() => {
-  createRoot(document.getElementById('root')!).render(
+  createRoot(container).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
