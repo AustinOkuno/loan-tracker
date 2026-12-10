@@ -1,0 +1,104 @@
+# Local stack: PostgreSQL + API + web dashboard (nginx).
+#
+#   docker compose up -d --build --wait     # http://localhost:8080 (dashboard), http://localhost:5080/scalar (API)
+#   docker compose --profile seed up -d --build --wait   # same, plus demo files dropped into ./inbox
+#   docker compose down -v                  # stop and delete the database volume
+#
+# Details and deployment notes: docs/DEPLOYMENT.md.
+name: loan-tracker
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: loantracker
+      POSTGRES_USER: loantracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loantracker-local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loantracker -d loantracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Not published by default; uncomment to reach it from the host (psql, a DB IDE).
+    # ports: ["${DB_PORT:-5432}:5432"]
+
+  # One-shot: prepares the bind-mounted inbox so the API (non-root, UID 1654) and the host user can both
+  # write to it. Reuses the postgres image so the stack pulls nothing extra.
+  inbox-init:
+    image: postgres:16-alpine
+    user: "0"
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        for code in ACB HCFCU GCS; do mkdir -p /data/inbox/$$code/processed /data/inbox/$$code/failed; done
+        chmod -R a+rwX /data/inbox
+    volumes:
+      - ./inbox:/data/inbox
+
+  api:
+    build:
+      context: .
+      dockerfile: src/LoanTracker.Api/Dockerfile
+    image: loan-tracker-api:${TAG:-local}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__LoanTracker: Host=db;Port=5432;Database=loantracker;Username=loantracker;Password=${POSTGRES_PASSWORD:-loantracker-local}
+      Database__MigrateOnStartup: "true"
+      Inbox__Enabled: "true"
+      Inbox__Path: /data/inbox
+      Inbox__PollInterval: "00:00:05"
+    volumes:
+      - ./inbox:/data/inbox
+    ports:
+      - "${API_PORT:-5080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      inbox-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # No curl/wget in the .NET runtime image: an HTTP/1.0 request over bash's /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+    image: loan-tracker-web:${TAG:-local}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Demo data: `docker compose --profile seed up`. Generates one file per lender and drops it into the
+  # inbox like a lender's SFTP push; the API's inbox watcher imports it within ~10 seconds.
+  seed:
+    profiles: [seed]
+    build:
+      context: .
+      dockerfile: tools/LoanTracker.DataGen/Dockerfile
+    image: loan-tracker-seed:${TAG:-local}
+    environment:
+      SEED_ROWS: ${SEED_ROWS:-2000}
+      SEED_ERROR_RATE: ${SEED_ERROR_RATE:-0.03}
+    volumes:
+      - ./inbox:/data/inbox
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
