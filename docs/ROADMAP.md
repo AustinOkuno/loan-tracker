@@ -7,8 +7,8 @@ in every PR that changes scope.
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Scaffold: solution, domain model, coverage rules + tests, ingestion contracts, CI, docs | 🚧 |
-| M1 | Ingestion engine: CSV/JSON/XML streaming parsers, lender profiles, mapping, validation | ⏳ |
+| M0 | Scaffold: solution, domain model, coverage rules + tests, ingestion contracts, CI, docs | ✅ |
+| M1 | Ingestion engine: CSV/JSON/XML streaming parsers, lender profiles, mapping, validation | ✅ |
 | M2 | Persistence + API: EF Core/PostgreSQL schema, bulk upsert import, dashboard/loan/import endpoints, daily coverage re-evaluation job, Testcontainers tests | ✅ |
 | M3 | Data generator with labeled defects + benchmark harness (rows/sec, detection precision/recall) | ⏳ |
 | M4 | React + TypeScript dashboard (summary, at-risk loans, loan detail, import upload + error report) | ⏳ |

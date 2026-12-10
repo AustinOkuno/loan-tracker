@@ -1,0 +1,46 @@
+{
+  "code": "HCFCU",
+  "name": "Hill Country Federal Credit Union",
+  "format": "Json",
+  "dateFormats": ["yyyy-MM-dd"],
+  "json": { "recordsPath": "loans", "policiesPath": "insurance" },
+  "fields": {
+    "LoanNumber": "loanId",
+    "BorrowerName": ["borrower.firstName", "borrower.lastName"],
+    "PropertyStreet": "collateral.address.line1",
+    "PropertyCity": "collateral.address.city",
+    "PropertyState": "collateral.address.state",
+    "PropertyZip": "collateral.address.postalCode",
+    "LoanType": "product",
+    "OriginalBalance": "originalAmount",
+    "PrincipalBalance": "unpaidPrincipal",
+    "OriginationDate": "originatedOn",
+    "MaturityDate": "maturesOn",
+    "FloodZone": "collateral.floodZone"
+  },
+  "policyFields": {
+    "CoverageType": "type",
+    "Carrier": "carrier",
+    "PolicyNumber": "policyNumber",
+    "CoverageAmount": "dwellingCoverage",
+    "EffectiveDate": "termStart",
+    "ExpirationDate": "termEnd",
+    "CancellationDate": "cancelledOn"
+  },
+  "valueMaps": {
+    "LoanType": {
+      "Conventional": "Conventional",
+      "FHA": "Fha",
+      "VA": "Va",
+      "USDA": "Usda",
+      "HELOC": "Heloc",
+      "Jumbo": "Jumbo"
+    },
+    "CoverageType": {
+      "HOMEOWNERS": "Hazard",
+      "DWELLING_FIRE": "Hazard",
+      "FLOOD": "Flood",
+      "WINDSTORM": "Wind"
+    }
+  }
+}

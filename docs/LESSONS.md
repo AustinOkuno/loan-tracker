@@ -32,6 +32,16 @@ this before each work session and appends to it after. Newest first within each 
   mind before adding more indexes to `loans`. ~7k rows/sec first import, ~9k rows/sec re-import.
 - **Minimal APIs honor `RequestSizeLimitAttribute`/`RequestFormLimitsAttribute` as endpoint metadata**
   (`.WithMetadata(...)`), so the 200 MB upload limit is per endpoint rather than raising Kestrel globally.
+- **C# params collections + `[]`:** `Csv(params T[][] rows)` called as `Csv([])` binds `[]` to the
+  *outer* array (zero rows), not one row with no overrides. Use a named empty `T[]` for that case.
+- **Async `XmlReader` is ~2x slower** than sync (`XNode.ReadFromAsync` per record: ~25k vs ~50k
+  records/s). Kept async because Kestrel request streams forbid sync I/O; revisit if XML is a bottleneck.
+- **`Utf8JsonReader` streaming:** to read a huge array without `JsonDocument.Parse` on the whole file,
+  keep a refillable buffer + `JsonReaderState`, and use `JsonDocument.TryParseValue` per element; on
+  `false` rewind to a copied reader checkpoint and refill. Grow the buffer when one record fills it.
+- **Testing "flat memory":** feed parsers a lazily generated `Stream` (never a `MemoryStream` of the
+  whole file) and compare `GC.GetTotalMemory(true)` early vs. at the end; log throughput via
+  `ITestOutputHelper` instead of asserting timings.
 - `TreatWarningsAsErrors` + `AnalysisLevel=latest-recommended` flags underscores in xUnit test names
   (CA1707). Suppressed for `tests/**` in `.editorconfig` instead of renaming tests.
 - `InvariantGlobalization=true` makes `{x:C0}` render `¤`. Format money as `${x:N0}`.
@@ -41,6 +51,8 @@ this before each work session and appends to it after. Newest first within each 
 ## Process
 - **A previous agent session was cut off before committing** and the next one had to reconstruct state
   from an uncommitted worktree. Commit a `wip:` checkpoint as soon as something builds, and squash later.
+- **Agents get cut off mid-task.** M1 was resumed from an uncommitted worktree after a usage limit.
+  Commit each slice (code, then each test file) as soon as it builds, so work survives interruption.
 - Parallel work streams only stay conflict-free if shared contracts land first. M0 ships the
   ingestion interfaces, `docs/API.md`, and `docs/DATA_FORMATS.md` before any implementation starts.
 - Pre-create every project in the `.sln` in the scaffold PR so feature branches never edit the `.sln`.
