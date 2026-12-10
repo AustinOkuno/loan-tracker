@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LoanPortfolio xmlns="urn:gulfcoastsavings:portfolio:v2" asOf="20261201">
+  <Loan number="GCS-1000001" type="F">
+    <Borrower>Ana Treviño</Borrower>
+    <Property>
+      <Street>402 Ocean Dr</Street><City>Corpus Christi</City><State>TX</State><Zip>78401-2210</Zip>
+      <FloodZone>VE</FloodZone>
+    </Property>
+    <Balances original="185000.00" current="161220.75"/>
+    <Dates originated="20180702" matures="20480801"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Gulf States Indemnity" policy="GSI-001922" amount="190000.00" effective="20260702" expires="20270702" cancelled=""/>
+      <Coverage kind="FL" carrier="NFIP Direct" policy="FL-7781200" amount="185000.00" effective="20260115" expires="20270115" cancelled=""/>
+      <Coverage kind="WN" carrier="Coastal Windstorm Pool" policy="TW-551029" amount="185000.00" effective="20260301" expires="20270301" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000002" type="C">
+    <Borrower>Carlos Mendoza</Borrower>
+    <Property>
+      <Street>2715 Seawall Blvd</Street><City>Galveston</City><State>TX</State><Zip>77550</Zip>
+      <FloodZone>AE</FloodZone>
+    </Property>
+    <Balances original="265000.00" current="240118.30"/>
+    <Dates originated="20200915" matures="20501001"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Gulf States Indemnity" policy="GSI-004410" amount="275000.00" effective="20260915" expires="20270915" cancelled=""/>
+      <Coverage kind="FL" carrier="NFIP Direct" policy="FL-7790311" amount="250000.00" effective="20251215" expires="20261215" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000003" type="J">
+    <Borrower>Beatrice Holloway</Borrower>
+    <Property>
+      <Street>9 Harbor View Ct</Street><City>Port Lavaca</City><State>TX</State><Zip>77979</Zip>
+      <FloodZone>X</FloodZone>
+    </Property>
+    <Balances original="910000.00" current="874002.11"/>
+    <Dates originated="20210510" matures="20510601"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Seabreeze Mutual" policy="SBM-77120" amount="950000.00" effective="20251020" expires="20261020" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000004" type="Z">
+    <Borrower>Derek Sato</Borrower>
+    <Property>
+      <Street>118 Bayshore Dr</Street><City>Rockport</City><State>TX</State><Zip>ABCDE</Zip>
+      <FloodZone>AE</FloodZone>
+    </Property>
+    <Balances original="220000.00" current="205500.00"/>
+    <Dates originated="20220120" matures="20520201"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Seabreeze Mutual" policy="SBM-80211" amount="230000.00" effective="20260120" expires="20270120" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000005-REFINANCE-2026-TRANCHE-B" type="C">
+    <Borrower>Felicia Grant</Borrower>
+    <Property>
+      <Street>66 Lighthouse Ln</Street><City>Port Aransas</City><State>TX</State><Zip>78373</Zip>
+      <FloodZone>VE</FloodZone>
+    </Property>
+    <Balances original="340000.00" current="340000.00"/>
+    <Dates originated="20261215" matures="20561201"/>
+    <Coverages/>
+  </Loan>
+  <Loan number="GCS-1000006" type="V">
+    <Borrower>   </Borrower>
+    <Property>
+      <Street>3100 Ocean Blvd</Street><City>Corpus Christi</City><State>tx</State><Zip>78411</Zip>
+      <FloodZone>X</FloodZone>
+    </Property>
+    <Balances original="199000.00" current="187400.00"/>
+    <Dates originated="20230301" matures="20530401"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Gulf States Indemnity" policy="GSI-009812" amount="-5000" effective="20260301" expires="20270301" cancelled=""/>
+      <Coverage kind="" carrier="" policy="" amount="" effective="" expires="" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000007" type="C">
+    <Borrower>Henry Castellanos</Borrower>
+    <Property>
+      <Street>540 Shoreline Blvd</Street><City>Corpus Christi</City><State>TX</State><Zip>78401</Zip>
+      <FloodZone>AE</FloodZone>
+    </Property>
+    <Balances original="185000.00" current="190000.00"/>
+    <Dates originated="20190811" matures="20490901"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Seabreeze Mutual" policy="SBM-66001" amount="195000.00" effective="20260811" expires="20270231" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000001" type="F">
+    <Borrower>Ana Treviño</Borrower>
+    <Property>
+      <Street>402 Ocean Dr</Street><City>Corpus Christi</City><State>TX</State><Zip>78401-2210</Zip>
+      <FloodZone>VE</FloodZone>
+    </Property>
+    <Balances original="185000.00" current="160902.14"/>
+    <Dates originated="20180702" matures="20480801"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Gulf States Indemnity" policy="GSI-001922" amount="190000.00" effective="20260702" expires="20270702" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000009" type="U">
+    <Borrower>Imani Douglas</Borrower>
+    <Property>
+      <Street>7 Pelican Way</Street><City>Port Aransas</City><State>TX</State><Zip>78373-1022</Zip>
+      <FloodZone>V</FloodZone>
+    </Property>
+    <Balances original="158000.00" current="139875.40"/>
+    <Dates originated="20200605" matures="20500701"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Gulf States Indemnity" policy="GSI-006631" amount="165000.00" effective="20260605" expires="20270605" cancelled=""/>
+      <Coverage kind="FL" carrier="NFIP Direct" policy="FL-7802218" amount="150000.00" effective="20260605" expires="20270605" cancelled=""/>
+      <Coverage kind="WN" carrier="Coastal Windstorm Pool" policy="TW-560114" amount="158000.00" effective="20250901" expires="20260901" cancelled=""/>
+    </Coverages>
+  </Loan>
+  <Loan number="GCS-1000010" type="H">
+    <Borrower>Jonah Whitfield</Borrower>
+    <Property>
+      <Street>2208 Bay Area Blvd</Street><City>Houston</City><State>TX</State><Zip>77058</Zip>
+      <FloodZone/>
+    </Property>
+    <Balances original="75000.00" current="81250.00"/>
+    <Dates originated="20220301" matures="20370301"/>
+    <Coverages>
+      <Coverage kind="HZ" carrier="Seabreeze Mutual" policy="SBM-91450" amount="60000.00" effective="20260301" expires="20270301" cancelled=""/>
+    </Coverages>
+  </Loan>
+</LoanPortfolio>

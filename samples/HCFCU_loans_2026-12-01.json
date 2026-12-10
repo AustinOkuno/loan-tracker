@@ -1,0 +1,179 @@
+{
+  "institution": "HCFCU",
+  "generatedAt": "2026-12-01T06:00:00Z",
+  "loans": [
+    {
+      "loanId": "HC-2019-000123",
+      "borrower": { "firstName": "James", "lastName": "Nguyen" },
+      "collateral": {
+        "address": { "line1": "88 River Rd", "city": "New Braunfels", "state": "TX", "postalCode": "78130" },
+        "floodZone": "AE"
+      },
+      "product": "Conventional",
+      "originalAmount": 310000.00,
+      "unpaidPrincipal": 287512.40,
+      "originatedOn": "2019-05-14",
+      "maturesOn": "2049-06-01",
+      "insurance": [
+        { "type": "HOMEOWNERS", "carrier": "Hill Country Insurance", "policyNumber": "HCI-88123",
+          "dwellingCoverage": 320000.00, "termStart": "2026-05-14", "termEnd": "2027-05-14", "cancelledOn": null },
+        { "type": "FLOOD", "carrier": "NFIP Direct", "policyNumber": "FL-1199203",
+          "dwellingCoverage": 250000.00, "termStart": "2025-11-01", "termEnd": "2026-11-01", "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2020-000456",
+      "borrower": { "firstName": "Priya", "lastName": "Shah" },
+      "collateral": {
+        "address": { "line1": "1204 Main St", "city": "Kerrville", "state": "TX", "postalCode": "78028-4410" },
+        "floodZone": "X"
+      },
+      "product": "FHA",
+      "originalAmount": 168000,
+      "unpaidPrincipal": 149876.03,
+      "originatedOn": "2020-08-03",
+      "maturesOn": "2050-09-01",
+      "insurance": [
+        { "type": "HOMEOWNERS", "carrier": "Guadalupe Valley Mutual", "policyNumber": "GVM-204417",
+          "dwellingCoverage": 185000, "termStart": "2026-08-03", "termEnd": "2027-08-03", "cancelledOn": null },
+        { "type": null, "carrier": null, "policyNumber": null,
+          "dwellingCoverage": null, "termStart": null, "termEnd": null, "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2021-000789",
+      "borrower": { "firstName": "Daniel", "lastName": "Brooks" },
+      "collateral": {
+        "address": { "line1": "45 Cypress Creek Rd", "city": "Wimberley", "state": "TX", "postalCode": "78676" },
+        "floodZone": null
+      },
+      "product": "VA",
+      "originalAmount": "$215,000.00",
+      "unpaidPrincipal": "$201,330.18",
+      "originatedOn": "2021-12-15",
+      "maturesOn": "2051-12-01",
+      "insurance": [
+        { "type": "DWELLING_FIRE", "carrier": "Hill Country Insurance", "policyNumber": "HCI-90551",
+          "dwellingCoverage": 225000.00, "termStart": "2025-12-15", "termEnd": "2026-12-15", "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2018-000321",
+      "borrower": { "firstName": "Grace", "lastName": "Liu" },
+      "collateral": {
+        "address": { "line1": "300 Sidney Baker St", "city": "Kerrville", "state": "TX", "postalCode": "78028" },
+        "floodZone": "X"
+      },
+      "product": "HELOC",
+      "originalAmount": 60000.00,
+      "unpaidPrincipal": 12450.00,
+      "originatedOn": "2018-03-20",
+      "maturesOn": "2033-03-20",
+      "insurance": []
+    },
+    {
+      "loanId": "HC-2022-000654",
+      "borrower": { "firstName": "Owen", "lastName": "Fletcher" },
+      "collateral": {
+        "address": { "line1": "19 Hilltop Dr", "city": "Dripping Springs", "state": "TX", "postalCode": "78620" },
+        "floodZone": "Q"
+      },
+      "product": "Balloon",
+      "originalAmount": 275000.00,
+      "unpaidPrincipal": 263100.00,
+      "originatedOn": "2022-06-01",
+      "maturesOn": "2052-06-01",
+      "insurance": [
+        { "type": "HOMEOWNERS", "carrier": "Hill Country Insurance", "policyNumber": "HCI-93120",
+          "dwellingCoverage": 280000.00, "termStart": "2026-06-01", "termEnd": "2027-06-01", "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2023-000987",
+      "borrower": { "firstName": "Hannah", "lastName": "Moreno" },
+      "collateral": {
+        "address": { "line1": "702 W San Antonio St", "city": "San Marcos", "state": "TX", "postalCode": "78666" },
+        "floodZone": "X"
+      },
+      "product": "Conventional",
+      "originalAmount": 0,
+      "unpaidPrincipal": 0,
+      "originatedOn": "2023/02/30",
+      "maturesOn": "2053-03-01",
+      "insurance": [
+        { "type": "EARTHQUAKE", "carrier": "Guadalupe Valley Mutual", "policyNumber": "GVM-311802",
+          "dwellingCoverage": 240000.00, "termStart": "2026-03-01", "termEnd": "2027-03-01", "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2017-000111",
+      "borrower": { "firstName": "Victor", "lastName": "Alvarez" },
+      "collateral": {
+        "address": { "line1": "1550 Ranch Road 12", "city": "San Marcos", "postalCode": "786661" },
+        "floodZone": "X"
+      },
+      "product": "USDA",
+      "originalAmount": 132000.00,
+      "unpaidPrincipal": 101442.57,
+      "originatedOn": "2017-10-10",
+      "maturesOn": "2047-11-01",
+      "insurance": [
+        { "type": "HOMEOWNERS", "carrier": "Hill Country Insurance", "policyNumber": "HCI-71009",
+          "dwellingCoverage": "twelve", "termStart": "2026-10-10", "termEnd": "2027-10-10", "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2024-000222",
+      "borrower": { "firstName": "Natalie", "lastName": "Pierce" },
+      "collateral": {
+        "address": { "line1": "12 Comal St", "city": "New Braunfels", "state": "TX", "postalCode": "78130" },
+        "floodZone": "AE"
+      },
+      "product": "Conventional",
+      "originalAmount": 295000.00,
+      "unpaidPrincipal": 290120.00,
+      "originatedOn": "2024-04-18",
+      "maturesOn": "2054-05-01",
+      "insurance": { "type": "HOMEOWNERS", "carrier": "Hill Country Insurance", "policyNumber": "HCI-99107",
+        "dwellingCoverage": 300000.00, "termStart": "2026-04-18", "termEnd": "2027-04-18", "cancelledOn": null }
+    },
+    {
+      "loanId": "HC-2016-000333",
+      "borrower": { "firstName": "Lucas", "lastName": "Bennett" },
+      "collateral": {
+        "address": { "line1": "880 Guadalupe St", "city": "Seguin", "state": "TX", "postalCode": "78155" },
+        "floodZone": "AE"
+      },
+      "product": "Conventional",
+      "originalAmount": 205000.00,
+      "unpaidPrincipal": 151870.92,
+      "originatedOn": "2016-09-09",
+      "maturesOn": "2046-10-01",
+      "insurance": [
+        { "type": "HOMEOWNERS", "carrier": "Guadalupe Valley Mutual", "policyNumber": "GVM-118830",
+          "dwellingCoverage": 210000.00, "termStart": "2026-09-09", "termEnd": "2027-09-09", "cancelledOn": "2026-08-01" },
+        { "type": "FLOOD", "carrier": null, "policyNumber": "",
+          "dwellingCoverage": 200000.00, "termStart": "2026-09-09", "termEnd": "2027-09-09", "cancelledOn": null }
+      ]
+    },
+    {
+      "loanId": "HC-2024-000444",
+      "borrower": { "firstName": "Chloe", "lastName": "Ramirez" },
+      "collateral": {
+        "address": { "line1": "2401 River Oaks Dr", "city": "Seguin", "state": "TX", "postalCode": "78155" },
+        "floodZone": "AE"
+      },
+      "product": "USDA",
+      "originalAmount": 189000.00,
+      "unpaidPrincipal": 184310.55,
+      "originatedOn": "2024-07-01",
+      "maturesOn": "2054-07-01",
+      "insurance": [
+        { "type": "HOMEOWNERS", "carrier": "Guadalupe Valley Mutual", "policyNumber": "GVM-420019",
+          "dwellingCoverage": 195000.00, "termStart": "2026-07-01", "termEnd": "2027-07-01", "cancelledOn": "2026-11-20" },
+        { "type": "FLOOD", "carrier": "NFIP Direct", "policyNumber": "FL-1305577",
+          "dwellingCoverage": 190000.00, "termStart": "2026-07-01", "termEnd": "2027-07-01", "cancelledOn": null }
+      ]
+    }
+  ]
+}

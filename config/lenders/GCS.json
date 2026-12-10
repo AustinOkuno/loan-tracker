@@ -1,0 +1,45 @@
+{
+  "code": "GCS",
+  "name": "Gulf Coast Savings",
+  "format": "Xml",
+  "dateFormats": ["yyyyMMdd"],
+  "xml": { "recordElement": "Loan", "policyPath": "Coverages.Coverage" },
+  "fields": {
+    "LoanNumber": "@number",
+    "BorrowerName": "Borrower",
+    "PropertyStreet": "Property.Street",
+    "PropertyCity": "Property.City",
+    "PropertyState": "Property.State",
+    "PropertyZip": "Property.Zip",
+    "LoanType": "@type",
+    "OriginalBalance": "Balances.@original",
+    "PrincipalBalance": "Balances.@current",
+    "OriginationDate": "Dates.@originated",
+    "MaturityDate": "Dates.@matures",
+    "FloodZone": "Property.FloodZone"
+  },
+  "policyFields": {
+    "CoverageType": "@kind",
+    "Carrier": "@carrier",
+    "PolicyNumber": "@policy",
+    "CoverageAmount": "@amount",
+    "EffectiveDate": "@effective",
+    "ExpirationDate": "@expires",
+    "CancellationDate": "@cancelled"
+  },
+  "valueMaps": {
+    "LoanType": {
+      "C": "Conventional",
+      "F": "Fha",
+      "V": "Va",
+      "U": "Usda",
+      "H": "Heloc",
+      "J": "Jumbo"
+    },
+    "CoverageType": {
+      "HZ": "Hazard",
+      "FL": "Flood",
+      "WN": "Wind"
+    }
+  }
+}
