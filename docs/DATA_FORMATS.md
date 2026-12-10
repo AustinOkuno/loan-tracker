@@ -60,6 +60,30 @@ with invariant culture after stripping those. Anything else is `INVALID_AMOUNT`.
 
 A field error's `Field` is the canonical name (`PropertyZip`) or `Policies[i].<Field>` for policies.
 
+### Validation details (as implemented)
+
+- Every error in a record is reported (validation never stops at the first). Text values are trimmed;
+  a value that is blank after trimming counts as missing.
+- `MALFORMED_RECORD` is record-level (`Field` is null) and is the only error reported for that record:
+  wrong CSV column count or a stray quote, a JSON record/policy that is not an object or a path that
+  hits an object/array where a value is expected, an XML element with child elements where a value
+  is expected. The loan number is still echoed when it can be read.
+- `DUPLICATE_LOAN` compares trimmed loan numbers ordinally (case-sensitive). The first occurrence is
+  judged on its own merits, even if it is itself invalid; every later one is rejected.
+- `TOO_LONG` applies to every length-limited text field (limits in `FieldLimits`); an over-long
+  flood zone is `TOO_LONG`, a short unknown one `UNKNOWN_CODE`. `RawValue` is cut to 200 characters.
+- Coded values (`LoanType`, `CoverageType`) use the profile's value map, case-insensitively. Without a
+  map, the canonical enum names themselves are accepted. FEMA flood zones always apply; a
+  `FloodZone` value map only adds aliases.
+- Policy indexes count every policy group/node in source order, including skipped all-blank ones,
+  so `Policies[1]` is always ACB's flood group and the second element of HCFCU's `insurance`.
+  A JSON `null` entry in `insurance` is an all-blank policy.
+- The whole file is rejected (`FileRejectedException`) when it is empty, not parseable as its format,
+  the CSV header lacks a column the profile maps, or the JSON has no records array at the profile's
+  `recordsPath`. Structural breakage discovered later (truncated JSON/XML) is also a file rejection,
+  possibly after earlier records were yielded: importers must treat the batch as failed.
+- XML DTDs are prohibited (no entity expansion / XXE).
+
 ---
 
 ## ACB: Alamo Community Bank (CSV)
