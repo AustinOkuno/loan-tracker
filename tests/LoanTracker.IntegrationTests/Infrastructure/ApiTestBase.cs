@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using LoanTracker.Api.Contracts;
 
 /// <summary>Resets the shared database before each test and offers HTTP helpers.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiTestGroup.Name)]
 public abstract class ApiTestBase(ApiFactory factory) : IAsyncLifetime
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

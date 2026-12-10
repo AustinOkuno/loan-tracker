@@ -19,11 +19,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public static readonly DateTimeOffset DefaultNow = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .Build();
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
 
-    public FakeTimeProvider Clock { get; } = new(DefaultNow);
+    private readonly SwitchableTimeProvider _time = new(new FakeTimeProvider(DefaultNow));
+
+    /// <summary>The app's clock. Replaced (not rewound) on reset, since a FakeTimeProvider only moves forward.</summary>
+    public FakeTimeProvider Clock => _time.Current;
 
     public FakeLoanFileReader Reader { get; } = new();
 
@@ -44,7 +45,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<LoanTrackerDbContext>();
         await db.Database.ExecuteSqlRawAsync(
             "TRUNCATE import_errors, insurance_policies, loans, import_batches RESTART IDENTITY CASCADE");
-        Clock.SetUtcNow(DefaultNow);
+        _time.Current = new FakeTimeProvider(DefaultNow);
         Reader.Reset();
     }
 
@@ -58,7 +59,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<TimeProvider>();
-            services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<TimeProvider>(_time);
             services.RemoveAll<ILoanFileReader>();
             services.AddSingleton<ILoanFileReader>(Reader);
             services.RemoveAll<ILenderProfileProvider>();
@@ -67,8 +68,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 }
 
+/// <summary>Forwards to a swappable <see cref="FakeTimeProvider"/> so each test starts at <see cref="ApiFactory.DefaultNow"/>.</summary>
+public sealed class SwitchableTimeProvider(FakeTimeProvider initial) : TimeProvider
+{
+    public FakeTimeProvider Current { get; set; } = initial;
+
+    public override DateTimeOffset GetUtcNow() => Current.GetUtcNow();
+
+    public override TimeZoneInfo LocalTimeZone => Current.LocalTimeZone;
+
+    public override long TimestampFrequency => Current.TimestampFrequency;
+
+    public override long GetTimestamp() => Current.GetTimestamp();
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        => Current.CreateTimer(callback, state, dueTime, period);
+}
+
 [CollectionDefinition(Name)]
-public sealed class ApiCollection : ICollectionFixture<ApiFactory>
+public sealed class ApiTestGroup : ICollectionFixture<ApiFactory>
 {
     public const string Name = "api";
 }

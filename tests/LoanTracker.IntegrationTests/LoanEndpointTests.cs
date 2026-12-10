@@ -46,7 +46,7 @@ public class LoanEndpointTests(ApiFactory factory) : ApiTestBase(factory)
     [InlineData("search=GARZA", new[] { "ACB-001" })]
     [InlineData("search=ee", new[] { "HC-001" })]
     [InlineData("search=%25", new string[0])]
-    [InlineData("search=00&lender=ACB&status=Compliant", new[] { "ACB-001" })]
+    [InlineData("search=acb-00&lender=ACB&status=Compliant", new[] { "ACB-001" })]
     [InlineData("sort=principalBalance&lender=HCFCU", new[] { "HC-001", "HC-002" })]
     [InlineData("sort=-principalBalance&lender=HCFCU", new[] { "HC-002", "HC-001" })]
     [InlineData("sort=-loanNumber&status=Compliant", new[] { "HC-002", "ACB-001" })]
