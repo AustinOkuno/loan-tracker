@@ -23,3 +23,13 @@ this before each work session and appends to it after. Newest first within each 
 - Parallel work streams only stay conflict-free if shared contracts land first. M0 ships the
   ingestion interfaces, `docs/API.md`, and `docs/DATA_FORMATS.md` before any implementation starts.
 - Pre-create every project in the `.sln` in the scaffold PR so feature branches never edit the `.sln`.
+
+## CI (GitHub Actions)
+- `hashFiles()` is **not available in a job-level `if:`**. Using it there makes the whole workflow
+  invalid: the run shows "failure" with zero jobs and no log. Detect optional parts in a step and gate
+  later steps on its output instead. After pushing a workflow change, always confirm jobs actually
+  started (`gh api repos/{o}/{r}/actions/runs/{id}/jobs`).
+- Subagents can't use `isolation: worktree` in this environment; create `git worktree add` dirs
+  manually under `/home/user/wt/<name>` and give each agent its absolute path.
+- Background subagents die mid-task when the plan's usage window runs out. Their uncommitted work stays
+  in the worktree; resume by inspecting `git status` there rather than starting over.
