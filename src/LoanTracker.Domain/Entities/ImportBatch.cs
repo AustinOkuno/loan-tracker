@@ -31,5 +31,8 @@ public class ImportBatch
     /// <summary>Set when the whole file could not be processed (unreadable, unknown format, ...).</summary>
     public string? FailureReason { get; set; }
 
+    /// <summary>For <see cref="ImportStatus.Duplicate"/> batches: the earlier batch with the same bytes.</summary>
+    public long? DuplicateOfBatchId { get; set; }
+
     public ICollection<ImportError> Errors { get; } = new List<ImportError>();
 }
