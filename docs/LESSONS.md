@@ -13,6 +13,25 @@ this before each work session and appends to it after. Newest first within each 
   `git ls-remote origin`.
 
 ## .NET
+- **`FakeTimeProvider` only moves forward** (`SetUtcNow` to an earlier time throws). A shared
+  `WebApplicationFactory` that resets the clock per test must swap in a new fake behind a delegating
+  `TimeProvider` (`SwitchableTimeProvider` in the integration tests) instead of rewinding.
+- **Testcontainers 4.x obsoleted `new PostgreSqlBuilder()`**; pass the image to the constructor:
+  `new PostgreSqlBuilder("postgres:16-alpine")`. With warnings-as-errors the old form breaks the build.
+- **CA1711** rejects type names ending in `Collection`, which is the xUnit convention for
+  `[CollectionDefinition]` classes. Name them `...TestGroup` instead.
+- **EF Core logs `fail: Failed executing DbCommand ... __EFMigrationsHistory` on a fresh database.**
+  It is the migrator probing for the history table before creating it; harmless, not a real failure.
+- **`dotnet ef` needs the startup project to reference `Microsoft.EntityFrameworkCore.Design`.** Run it
+  as `dotnet ef ... -p src/LoanTracker.Infrastructure -s src/LoanTracker.Api` (tool pinned in
+  `.config/dotnet-tools.json`; `dotnet tool restore` first). `migrations has-pending-model-changes`
+  is a quick check that the snapshot matches the model.
+- **Bulk import cost is mostly index maintenance, not COPY.** Measured on 50k records through the API
+  (Testcontainers, sandbox): binary COPY into the temp stage ~14%, `INSERT ... ON CONFLICT` ~65%, policy
+  COPY ~20% of DB time. The two pg_trgm GIN indexes (search) alone cost ~20% of import time; keep that in
+  mind before adding more indexes to `loans`. ~7k rows/sec first import, ~9k rows/sec re-import.
+- **Minimal APIs honor `RequestSizeLimitAttribute`/`RequestFormLimitsAttribute` as endpoint metadata**
+  (`.WithMetadata(...)`), so the 200 MB upload limit is per endpoint rather than raising Kestrel globally.
 - **C# params collections + `[]`:** `Csv(params T[][] rows)` called as `Csv([])` binds `[]` to the
   *outer* array (zero rows), not one row with no overrides. Use a named empty `T[]` for that case.
 - **Async `XmlReader` is ~2x slower** than sync (`XNode.ReadFromAsync` per record: ~25k vs ~50k
@@ -50,6 +69,8 @@ this before each work session and appends to it after. Newest first within each 
   Commit as soon as something builds.
 
 ## Process
+- **A previous agent session was cut off before committing** and the next one had to reconstruct state
+  from an uncommitted worktree. Commit a `wip:` checkpoint as soon as something builds, and squash later.
 - **Agents get cut off mid-task.** M1 was resumed from an uncommitted worktree after a usage limit.
   Commit each slice (code, then each test file) as soon as it builds, so work survives interruption.
 - Parallel work streams only stay conflict-free if shared contracts land first. M0 ships the

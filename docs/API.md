@@ -28,6 +28,7 @@ interface ImportBatch {
   errorRate: number;            // rejectedRows / totalRows, 0..1
   errorsByCode: Record<string, number>;
   failureReason: string | null;
+  duplicateOfBatchId: number | null; // set when status is "Duplicate": the batch that first imported these bytes
 }
 
 interface LoanSummary {
@@ -42,7 +43,8 @@ interface LoanSummary {
 ## Endpoints
 
 ### `GET /health`
-`200 { "status": "ok", "database": "ok" }`.
+`200 { "status": "ok", "database": "ok" }`; `503 { "status": "unhealthy", "database": "unreachable" }`
+when PostgreSQL cannot be reached.
 
 ### `GET /api/dashboard/summary`
 ```ts
@@ -63,7 +65,8 @@ interface LoanSummary {
 Query: `status` (repeatable), `lpiStage`, `lender` (code), `search` (loan number prefix or borrower name
 contains, case-insensitive), `sort` (`daysLapsed` | `coverageEndsOn` | `principalBalance` | `loanNumber`,
 prefix `-` for descending, default `-daysLapsed` then `coverageEndsOn`), `page` (1-based, default 1),
-`pageSize` (default 25, max 200). Returns `Paged<LoanSummary>`.
+`pageSize` (default 25, max 200). Returns `Paged<LoanSummary>`. An unknown `status`/`lpiStage`/`sort` value
+or an out-of-range `page`/`pageSize` is a `400` validation problem (same paging rules for every paged endpoint).
 
 ### `GET /api/loans/{id}`
 `LoanSummary` plus:
@@ -87,7 +90,9 @@ prefix `-` for descending, default `-daysLapsed` then `coverageEndsOn`), `page` 
 `multipart/form-data` with `file` (≤ 200 MB) and `lenderCode`. Processes synchronously and returns
 `201 ImportBatch` with `Location: /api/imports/{id}`.
 - `400` unknown lender, empty file, or file extension not matching the lender's format.
-- `200 ImportBatch` with `status: "Duplicate"` when the same bytes were already imported (the original batch).
+- `200 ImportBatch` with `status: "Duplicate"` when the same bytes were already imported for that lender.
+  The re-send is recorded as its own batch (so the history shows it) and `duplicateOfBatchId` points at the
+  original batch; nothing is re-applied. A `Failed` batch does not count, so a failed file can be re-sent.
 - A file that cannot be parsed at all still returns `201` with `status: "Failed"` and `failureReason`.
 
 ### `GET /api/imports?page=&pageSize=`
