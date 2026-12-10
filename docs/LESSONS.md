@@ -9,10 +9,35 @@ this before each work session and appends to it after. Newest first within each 
   GitHub Actions runners can use `actions/setup-dotnet` normally.
 - **Docker daemon is not running by default** in the sandbox: start it with `dockerd &` before
   Testcontainers tests. Local PostgreSQL 16 binaries also exist at `/usr/lib/postgresql/16/bin`.
+- **`docker build` in the sandbox works with the proxy CA injected at build time.** Containers do not
+  trust the agent proxy, so NuGet fails with `UntrustedRoot` and npm dies. For local verification only,
+  generate a throwaway Dockerfile variant that adds `COPY --from=ca ca-bundle.crt ...` (plus
+  `update-ca-certificates`, or `NODE_EXTRA_CA_CERTS` for npm) and build with
+  `--build-context ca=/root/.ccr --network host --build-arg HTTPS_PROXY=$HTTPS_PROXY`. The committed
+  Dockerfiles stay clean; everything else in them is exercised for real.
+- **Docker Hub rate-limits the sandbox (429)** after a few pulls. Reuse images already present
+  (`inbox-init` runs on `postgres:16-alpine` for that reason) and, to refresh a web build without a pull,
+  `docker cp web/dist/. <web container>:/usr/share/nginx/html/`.
+- **Playwright with a system Chrome** (`PW_CHROME_PATH=/usr/bin/google-chrome`) works through
+  `launchOptions.executablePath`, but `video` needs Playwright's own ffmpeg download, so the config turns
+  video off in that mode.
 - **First push to an empty repo** prints `push negotiation failed`; it still succeeds. Verify with
   `git ls-remote origin`.
 
 ## .NET
+- **Since .NET 10, `BackgroundService.StartAsync` runs `ExecuteAsync` on the thread pool**, so nothing
+  in it has happened when `StartAsync` returns (earlier versions ran it synchronously up to the first
+  `await`). Tests must wait for the effect (poll) instead of asserting right after start.
+- **A timer binds to the `FakeTimeProvider` that was current when it was created.** `ApiFactory.ResetAsync`
+  swaps in a new fake per test, so a hosted service's `PeriodicTimer` created at host start never fires
+  again. Background-loop tests construct the service with their own `FakeTimeProvider`; scan logic is
+  tested by calling `ScanAsync` directly.
+- **The .NET runtime images have no curl or wget.** The API healthcheck uses bash:
+  `exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '`.
+- **Non-root containers vs. bind mounts.** The API runs as UID 1654; a host `./inbox` created by Docker is
+  root-owned, so the watcher could not create `processed/`. A one-shot `inbox-init` service (root) creates
+  the lender folders and makes them writable before the API starts (`service_completed_successfully`);
+  `docker compose up --wait` accepts the exited one-shot dependency.
 - **`FakeTimeProvider` only moves forward** (`SetUtcNow` to an earlier time throws). A shared
   `WebApplicationFactory` that resets the clock per test must swap in a new fake behind a delegating
   `TimeProvider` (`SwitchableTimeProvider` in the integration tests) instead of rewinding.
@@ -116,6 +141,15 @@ this before each work session and appends to it after. Newest first within each 
 
 
 ## Verification patterns
+- **End-to-end tests against the real API found a bug the MSW mock hid.** The mock answered a duplicate
+  upload with the *original* batch, while the API records the re-send as a new zero-count batch with
+  `duplicateOfBatchId`; the UI said "already imported as batch #<new id>" and presented the zeros as "the
+  original results". Mocks must mirror `docs/API.md` exactly, and at least one test layer must hit the
+  real API.
+- **E2E assertions must not depend on the calendar.** The ACB sample's `FUTURE_DATE` row stops being
+  future in 2027, so the suite checks that the UI shows the API's own counts plus a few date-independent
+  codes, and uploads a run-specific variant of the sample (one valid balance changed) so re-runs against
+  a long-lived stack do not turn into `Duplicate`.
 - **Two independent implementations agreeing is the strongest test we have.** The generator records
   ground truth for every injected defect; `GroundTruthCrossCheckTests` reads generated files with the
   real ingestion engine and requires zero missed defects, zero false alarms and identical coverage
