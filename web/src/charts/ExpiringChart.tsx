@@ -44,7 +44,7 @@ export function ExpiringChart({ expiring }: { expiring: DashboardSummary['expiri
             height="100%"
             initialDimension={{ width: 360, height: HEIGHT }}
           >
-            <BarChart data={data} margin={{ top: 20, right: 8, bottom: 0, left: -16 }}>
+            <BarChart data={data} margin={{ top: 20, right: 8, bottom: 0, left: 4 }}>
               <CartesianGrid vertical={false} stroke={GRID_STROKE} />
               <XAxis
                 dataKey="bucket"
@@ -58,6 +58,7 @@ export function ExpiringChart({ expiring }: { expiring: DashboardSummary['expiri
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={formatNumber}
+                width={48}
               />
               <Tooltip
                 cursor={{ fill: 'rgba(15, 23, 42, 0.04)' }}

@@ -509,6 +509,7 @@ function batch(
     errorRate: totalRows > 0 ? rejectedRows / totalRows : 0,
     errorsByCode,
     failureReason: null,
+    duplicateOfBatchId: null,
     ...extra,
   };
 }

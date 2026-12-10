@@ -153,7 +153,10 @@ export const handlers = [
       const original = importBatches.find(
         (b) => b.lenderCode === lender.code && b.status !== 'Failed',
       )!;
-      return HttpResponse.json<ImportBatch>({ ...original, status: 'Duplicate' }, { status: 200 });
+      return HttpResponse.json<ImportBatch>(
+        { ...original, status: 'Duplicate', duplicateOfBatchId: original.id },
+        { status: 200 },
+      );
     }
 
     const text = await file.text();
@@ -196,6 +199,7 @@ export const handlers = [
       errorRate: totalRows > 0 ? rejectedRows / totalRows : 0,
       errorsByCode,
       failureReason: totalRows === 0 ? 'No loan records found in the file.' : null,
+      duplicateOfBatchId: null,
     };
     importBatches.push(created);
     importErrors.set(created.id, errors);

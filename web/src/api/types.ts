@@ -53,6 +53,8 @@ export interface ImportBatch {
   errorRate: number;
   errorsByCode: Record<string, number>;
   failureReason: string | null;
+  /** For a Duplicate batch: the batch that first imported the same bytes. */
+  duplicateOfBatchId: number | null;
 }
 
 export interface LoanSummary {
