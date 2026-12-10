@@ -103,8 +103,12 @@ internal sealed class ImportBench : IAsyncDisposable
             throw new InvalidOperationException($"Import of {path} did not run: {b.Status} {b.FailureReason}");
         }
 
-        var unchanged = b.AcceptedRows - b.InsertedLoans - b.UpdatedLoans;
-        return new ImportSample(stopwatch.Elapsed.TotalMilliseconds, b.TotalRows, b.AcceptedRows, b.RejectedRows, b.InsertedLoans, b.UpdatedLoans, unchanged);
+        if (b.InsertedLoans + b.UpdatedLoans + b.UnchangedLoans != b.AcceptedRows)
+        {
+            throw new InvalidOperationException($"Batch {b.Id} counts do not add up: {b.InsertedLoans} + {b.UpdatedLoans} + {b.UnchangedLoans} != {b.AcceptedRows}");
+        }
+
+        return new ImportSample(stopwatch.Elapsed.TotalMilliseconds, b.TotalRows, b.AcceptedRows, b.RejectedRows, b.InsertedLoans, b.UpdatedLoans, b.UnchangedLoans);
     }
 
     private async Task<ReevaluationSample> ReevaluateAsync()
