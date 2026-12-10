@@ -65,3 +65,10 @@ this before each work session and appends to it after. Newest first within each 
   manually under `/home/user/wt/<name>` and give each agent its absolute path.
 - Background subagents die mid-task when the plan's usage window runs out. Their uncommitted work stays
   in the worktree; resume by inspecting `git status` there rather than starting over.
+
+## Verification patterns
+- **Two independent implementations agreeing is the strongest test we have.** The generator records
+  ground truth for every injected defect; `GroundTruthCrossCheckTests` reads generated files with the
+  real ingestion engine and requires zero missed defects, zero false alarms and identical coverage
+  statuses. Any rule change in either side that the docs don't back up fails this test.
+- `CA1859` fires when a test declares a local as an interface but assigns a concrete type: use `var`.
