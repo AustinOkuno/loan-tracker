@@ -57,6 +57,10 @@ code (and field); every other row must be accepted.
 - **`--messy`:** padded text, lower-case states and codes, ZIP+4, unpadded `M/d/yyyy` dates and
   `"$1,234.50"` / `1,234.50` / `" 1234.50 "` amounts (ACB only; JSON/XML amounts stay numeric).
 
+`GeneratorOptions.ChangeRate` (used by `tools/LoanTracker.Bench`, no CLI flag) lowers the principal of
+that share of loans by one payment (×0.995) from a separate seed stream, simulating the next day's
+snapshot; everything else stays identical and the truth files stay exact.
+
 Seeds are derived per lender and purpose (loans, names, format, noise, defects), so changing
 `--error-rate` or `--messy` does not change the underlying loans.
 
