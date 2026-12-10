@@ -35,10 +35,14 @@ function UploadResult({ batch }: { batch: ImportBatch }) {
         <p
           className="mt-3 flex items-start gap-2 rounded-md bg-slate-50 px-3 py-2 text-sm"
           role="status"
+          data-testid="duplicate-notice"
         >
           <Copy className="text-ink-muted mt-0.5 size-4 shrink-0" aria-hidden />
-          This exact file was already imported as batch #{batch.id}. Nothing was re-applied; the
-          original results are shown below.
+          <span>
+            This exact file was already imported
+            {batch.duplicateOfBatchId !== null && <> as batch #{batch.duplicateOfBatchId}</>}.
+            Nothing was re-applied; the re-send is recorded in the import history.
+          </span>
         </p>
       )}
       {batch.status === 'Failed' && (
@@ -51,21 +55,32 @@ function UploadResult({ batch }: { batch: ImportBatch }) {
         </p>
       )}
 
-      <div className="mt-4">
-        <ImportStats batch={batch} />
-      </div>
+      {batch.status !== 'Duplicate' && (
+        <div className="mt-4">
+          <ImportStats batch={batch} />
+        </div>
+      )}
       {batch.rejectedRows > 0 && (
         <div className="mt-4">
           <h3 className="mb-2 text-sm font-medium">Rejected rows by error code</h3>
           <ErrorsByCode errorsByCode={batch.errorsByCode} />
         </div>
       )}
-      <Link
-        to={`/imports/${batch.id}`}
-        className="text-accent mt-4 inline-block text-sm font-medium hover:underline"
-      >
-        {batch.rejectedRows > 0 ? 'Open error report →' : 'View batch details →'}
-      </Link>
+      {batch.status === 'Duplicate' && batch.duplicateOfBatchId !== null ? (
+        <Link
+          to={`/imports/${batch.duplicateOfBatchId}`}
+          className="text-accent mt-4 inline-block text-sm font-medium hover:underline"
+        >
+          View the original import →
+        </Link>
+      ) : (
+        <Link
+          to={`/imports/${batch.id}`}
+          className="text-accent mt-4 inline-block text-sm font-medium hover:underline"
+        >
+          {batch.rejectedRows > 0 ? 'Open error report →' : 'View batch details →'}
+        </Link>
+      )}
     </div>
   );
 }

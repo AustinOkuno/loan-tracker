@@ -98,6 +98,13 @@ describe('ImportsPage', () => {
     );
     await user.click(screen.getByRole('button', { name: /upload and import/i }));
     const result = await screen.findByTestId('import-result', {}, { timeout: 3000 });
-    expect(result).toHaveTextContent(/already imported/);
+    // The API records the re-send as its own batch; the notice must name the original one.
+    expect(within(result).getByTestId('duplicate-notice')).toHaveTextContent(
+      /already imported as batch #\d+/,
+    );
+    expect(within(result).queryByTestId('stat-total-rows')).not.toBeInTheDocument();
+    const original = within(result).getByRole('link', { name: /view the original import/i });
+    expect(original.getAttribute('href')).toMatch(/^\/imports\/\d+$/);
+    expect(result).toHaveTextContent('Duplicate');
   });
 });
