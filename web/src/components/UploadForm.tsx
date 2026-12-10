@@ -1,0 +1,209 @@
+import { Ban, Copy, Upload, XCircle } from 'lucide-react';
+import { useId, useRef, useState, type SubmitEvent } from 'react';
+import { Link } from 'react-router';
+import { ApiError } from '../api/client';
+import { useLenders, useUploadImport } from '../api/queries';
+import type { ImportBatch } from '../api/types';
+import { formatDateTime } from '../lib/format';
+import { FORMAT_EXTENSION } from '../lib/status';
+import { ImportStatusBadge } from './Badges';
+import { ErrorsByCode, ImportStats } from './ImportStats';
+import { errorMessage } from '../lib/errors';
+
+const controlClass =
+  'block w-full rounded-md border border-line bg-white px-2.5 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:bg-slate-50';
+
+function UploadResult({ batch }: { batch: ImportBatch }) {
+  return (
+    <div
+      className="border-line mt-5 rounded-lg border p-4"
+      data-testid="import-result"
+      aria-live="polite"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{batch.fileName}</p>
+          <p className="text-ink-muted text-xs">
+            Batch #{batch.id} · {batch.lenderName} ·{' '}
+            {formatDateTime(batch.completedAt ?? batch.receivedAt)}
+          </p>
+        </div>
+        <ImportStatusBadge status={batch.status} />
+      </div>
+
+      {batch.status === 'Duplicate' && (
+        <p
+          className="mt-3 flex items-start gap-2 rounded-md bg-slate-50 px-3 py-2 text-sm"
+          role="status"
+        >
+          <Copy className="text-ink-muted mt-0.5 size-4 shrink-0" aria-hidden />
+          This exact file was already imported as batch #{batch.id}. Nothing was re-applied; the
+          original results are shown below.
+        </p>
+      )}
+      {batch.status === 'Failed' && (
+        <p
+          className="mt-3 flex items-start gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-900"
+          role="alert"
+        >
+          <Ban className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {batch.failureReason ?? 'The file could not be parsed.'}
+        </p>
+      )}
+
+      <div className="mt-4">
+        <ImportStats batch={batch} />
+      </div>
+      {batch.rejectedRows > 0 && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-sm font-medium">Rejected rows by error code</h3>
+          <ErrorsByCode errorsByCode={batch.errorsByCode} />
+        </div>
+      )}
+      <Link
+        to={`/imports/${batch.id}`}
+        className="text-accent mt-4 inline-block text-sm font-medium hover:underline"
+      >
+        {batch.rejectedRows > 0 ? 'Open error report →' : 'View batch details →'}
+      </Link>
+    </div>
+  );
+}
+
+export function UploadForm() {
+  const ids = { lender: useId(), file: useId(), hint: useId() };
+  const lenders = useLenders();
+  const upload = useUploadImport();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [lenderCode, setLenderCode] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [validation, setValidation] = useState<string | null>(null);
+
+  const lender = lenders.data?.find((l) => l.code === lenderCode);
+  const extension = lender ? FORMAT_EXTENSION[lender.format] : undefined;
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!lender || !extension) {
+      setValidation('Choose the lender that sent the file.');
+      return;
+    }
+    if (!file) {
+      setValidation('Choose a file to upload.');
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith(extension)) {
+      setValidation(
+        `${lender.code} sends ${lender.format.toUpperCase()} files. Choose a ${extension} file.`,
+      );
+      return;
+    }
+    setValidation(null);
+    upload.mutate(
+      { lenderCode: lender.code, file },
+      {
+        onSuccess: () => {
+          setFile(null);
+          if (fileInput.current) fileInput.current.value = '';
+        },
+      },
+    );
+  };
+
+  const problem = upload.error instanceof ApiError ? upload.error.problem : null;
+
+  return (
+    <form onSubmit={onSubmit} noValidate data-testid="upload-form" aria-describedby={ids.hint}>
+      <p id={ids.hint} className="text-ink-muted mb-4 text-sm">
+        Files are validated row by row; bad rows are rejected with an error code, good rows import.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={ids.lender} className="mb-1 block text-sm font-medium">
+            Lender
+          </label>
+          <select
+            id={ids.lender}
+            className={controlClass}
+            value={lenderCode}
+            disabled={lenders.isPending || lenders.isError}
+            onChange={(e) => {
+              setLenderCode(e.target.value);
+              setValidation(null);
+            }}
+          >
+            <option value="">{lenders.isPending ? 'Loading lenders…' : 'Select a lender'}</option>
+            {lenders.data?.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.name} ({l.code}, {l.format.toUpperCase()})
+              </option>
+            ))}
+          </select>
+          {lenders.isError && (
+            <p className="mt-1 text-xs text-rose-800" role="alert">
+              Could not load lenders: {errorMessage(lenders.error)}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor={ids.file} className="mb-1 block text-sm font-medium">
+            Portfolio file
+          </label>
+          <input
+            ref={fileInput}
+            id={ids.file}
+            type="file"
+            accept={extension ?? '.csv,.json,.xml'}
+            className={`${controlClass} file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-2.5 file:py-1 file:text-sm file:font-medium`}
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setValidation(null);
+            }}
+          />
+          <p className="text-ink-muted mt-1 text-xs">
+            {lender
+              ? `${lender.name} sends ${lender.format.toUpperCase()} (${extension}) files.`
+              : 'CSV, JSON or XML, up to 200 MB.'}
+          </p>
+        </div>
+      </div>
+
+      {validation && (
+        <p className="mt-3 text-sm text-rose-800" role="alert">
+          {validation}
+        </p>
+      )}
+
+      <div className="mt-4 flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={upload.isPending}
+          className="bg-navy-800 hover:bg-navy-700 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-60"
+        >
+          <Upload className="size-4" aria-hidden />
+          {upload.isPending ? 'Importing…' : 'Upload and import'}
+        </button>
+        {upload.isPending && (
+          <span className="text-ink-muted text-sm" role="status">
+            Validating and importing rows…
+          </span>
+        )}
+      </div>
+
+      {upload.isError && (
+        <div
+          className="mt-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+          role="alert"
+          data-testid="upload-error"
+        >
+          <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <div>
+            <p className="font-medium">{problem?.title ?? 'Upload failed'}</p>
+            <p>{errorMessage(upload.error)}</p>
+          </div>
+        </div>
+      )}
+      {upload.isSuccess && <UploadResult batch={upload.data} />}
+    </form>
+  );
+}

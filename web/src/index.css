@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-ink: #191919;
+  --color-ink-muted: #5c6470;
+  --color-page: #f6f7f9;
+  --color-line: #e4e7eb;
+  --color-navy-950: #0e1b2e;
+  --color-navy-900: #14263f;
+  --color-navy-800: #1d3557;
+  --color-navy-700: #284873;
+  --color-accent: #1f66b3;
+
+  /* Coverage status scale (see src/lib/status.ts). */
+  --color-status-compliant: #3d7fbf;
+  --color-status-expiring: #efa80f;
+  --color-status-underinsured: #e2672b;
+  --color-status-lapsed: #b81f3a;
+  --color-status-missing: #7f3291;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-page);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Recharts draws a focus rectangle on click; the bars carry their own hover state instead. */
+.recharts-wrapper *:focus:not(:focus-visible) {
+  outline: none;
+}

@@ -86,6 +86,34 @@ this before each work session and appends to it after. Newest first within each 
   manually under `/home/user/wt/<name>` and give each agent its absolute path.
 - Background subagents die mid-task when the plan's usage window runs out. Their uncommitted work stays
   in the worktree; resume by inspecting `git status` there rather than starting over.
+## Frontend
+- **Vitest drops multipart file names under jsdom.** Vitest converts jsdom `FormData` to Node's for
+  `fetch` but turns each `File` into a bare `Blob`, so MSW sees the upload as `blob` and the
+  extension check fails. `src/test/setup.ts` wraps `fetch` (after `server.listen()`, so it sits
+  outside MSW) and re-appends file entries as Node Blobs with an explicit file name. Also, in MSW
+  handlers check `typeof file !== 'string'` rather than `instanceof File` (different realm).
+- **Recharts 3 deprecates `<Cell>`.** Color bars per datum with the `shape` prop
+  (`shape={(p) => <Rectangle {...p} fill={...} />}`); typescript-eslint's `no-deprecated` fails the
+  lint otherwise.
+- **`react-refresh/only-export-components`** fails when a component file also exports helpers or
+  constants. Keep helpers in `lib/` (`errorMessage` lives in `lib/errors.ts`, chart chrome in
+  `charts/theme.ts`).
+- **Compact currency needs `minimumFractionDigits: 0`**, or `Intl` keeps USD's two-digit minimum
+  and prints `$950.0K`. A unit test now pins it.
+- **Accessible names drop leading whitespace in nested spans**: `Table<span class="sr-only"> view
+  of X</span>` became "Tableview of X". Use `aria-label` and keep the visible text inside the label.
+- **Full-page screenshots re-trigger chart animations** (the viewport resize makes
+  `ResponsiveContainer` re-measure), so bars and labels were missing. Charts skip animation under
+  `prefers-reduced-motion`; take screenshots with Playwright's `reducedMotion: 'reduce'`.
+- **`docker build` of `web/` cannot `npm ci` in the sandbox** (the container does not get the agent
+  proxy CA, and npm dies with "Exit handler never called"). The nginx config was checked by running
+  `nginx:alpine` with `nginx.conf` and the local `dist/` mounted (`--add-host api:127.0.0.1`).
+- **The Recharts bundle is ~430 kB.** Vendor chunks (`charts`, `react`, `vendor`) via
+  `build.rolldownOptions.output.codeSplitting.groups` keep every chunk under Vite's 500 kB warning
+  and keep vendor code cached across app deploys.
+- **MSW 3 serves the worker from its Vite plugin** (`msw/vite`, `mode: 'worker-only'`), so there
+  is no `public/mockServiceWorker.js` to commit or keep in sync.
+
 
 ## Verification patterns
 - **Two independent implementations agreeing is the strongest test we have.** The generator records
