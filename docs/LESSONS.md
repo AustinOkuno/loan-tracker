@@ -29,6 +29,26 @@ this before each work session and appends to it after. Newest first within each 
 - Central Package Management (`Directory.Packages.props`): never put `Version=` on a `PackageReference`;
   add the version centrally. Prevents parallel branches from drifting package versions.
 
+## Data generation
+- **Exact truth needs defects that cannot cascade.** A blank/unknown loan type also removes the HELOC
+  exemption (a HELOC drawn above its line would add `BALANCE_EXCEEDS_ORIGINAL`); a negative
+  `OriginalBalance` also makes principal exceed it; a future origination can put maturity before it.
+  The injector avoids these, and `tests/.../DataGen/ReferenceValidator.cs` (an independent mini
+  implementation of DATA_FORMATS rules) checks every row. When the M1 validator lands, run the truth
+  files through it too; any mismatch is a doc ambiguity to settle in DATA_FORMATS.md.
+- **Policy index ambiguity in fixed-slot CSV.** `Policies[i]` could mean slot index or index among
+  present policies. Policy defects only target policy i when all earlier slots are filled, so both
+  readings agree.
+- **Bogus global seed is shared state.** Give each `Faker` its own `Randomizer(seed)` instead of setting
+  `Randomizer.Seed`, or parallel tests become nondeterministic. `string.GetHashCode` is randomized per
+  process, so derive sub-seeds with a fixed hash (FNV-1a).
+- **`Utf8JsonWriter` buffers until `Flush`.** Flush when `BytesPending` passes a threshold or memory grows
+  with the file. Measured peak RSS stays ~205 MB at 100k and ~230 MB at 1M rows.
+- **No `/usr/bin/time` in the sandbox.** Sample `VmRSS` from `/proc/<pid>/status` in a loop to measure
+  peak memory.
+- A previous session was cut off by a usage limit before committing; the uncommitted worktree survived.
+  Commit as soon as something builds.
+
 ## Process
 - **Agents get cut off mid-task.** M1 was resumed from an uncommitted worktree after a usage limit.
   Commit each slice (code, then each test file) as soon as it builds, so work survives interruption.
