@@ -1,6 +1,8 @@
 namespace LoanTracker.Infrastructure.Importing;
 
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
+using System.Threading.Channels;
 using LoanTracker.Domain.Coverage;
 using LoanTracker.Domain.Entities;
 using LoanTracker.Infrastructure.Persistence;
@@ -26,10 +28,25 @@ public sealed partial class ImportService(
     TimeProvider timeProvider,
     ILogger<ImportService> logger)
 {
-    /// <summary>Accepted records per database round-trip/transaction.</summary>
-    public const int ChunkSize = 2_000;
+    /// <summary>
+    /// Accepted records per database transaction (one stage COPY, one upsert, one policy COPY). Measured
+    /// with tools/LoanTracker.Bench: 2k chunks spent too much on round-trips, 20k chunks left writers idle
+    /// at the end of a file; 5k balances both with <see cref="WriterConnections"/> writers.
+    /// </summary>
+    public const int ChunkSize = 5_000;
+
+    /// <summary>
+    /// Connections writing chunks in parallel while this thread parses. PostgreSQL spends most of an
+    /// import on per-row index and foreign-key work in one backend, so a few backends scale it until the
+    /// parser (or the database's cores) becomes the limit: 1 → 2 → 3 writers measured ~9.5k → 15k → 21k
+    /// rows/s for a first import of 100k CSV rows on 4 cores; a 4th added nothing.
+    /// </summary>
+    public const int WriterConnections = 3;
 
     private const int ErrorChunkSize = 5_000;
+
+    /// <summary>Chunks parsed ahead of the writers; memory is bounded to about 2 × writers + 1 chunks.</summary>
+    private const int PendingChunks = WriterConnections;
 
     private static readonly ImportStatus[] AppliedStatuses =
         [ImportStatus.Processing, ImportStatus.Completed, ImportStatus.CompletedWithErrors];
@@ -44,7 +61,7 @@ public sealed partial class ImportService(
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             ?? throw new ArgumentException($"Lender '{code}' has not been initialized in the database.", nameof(lenderCode));
 
-        var (file, ownsFile) = await EnsureSeekableAsync(content, cancellationToken).ConfigureAwait(false);
+        var (file, ownsFile) = await EnsureLocalAsync(content, cancellationToken).ConfigureAwait(false);
         try
         {
             var sha256 = await ComputeSha256Async(file, cancellationToken).ConfigureAwait(false);
@@ -98,68 +115,71 @@ public sealed partial class ImportService(
 
         try
         {
-            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-            var writer = new BulkImportWriter(connection, batch.LenderId, batch.Id, batch.ReceivedAt);
-            await writer.PrepareAsync(cancellationToken).ConfigureAwait(false);
-
-            var loans = new List<Loan>(ChunkSize);
-            var chunkNumbers = new HashSet<string>(StringComparer.Ordinal);
-            var errors = new List<RecordError>();
-
-            // Transaction per chunk, not per file: memory and lock duration stay bounded for 1M-row files
-            // and progress is durable. The trade-off is that a file failing midway (e.g. truncated XML)
-            // leaves its earlier chunks applied. That is acceptable because files are snapshots and the
-            // upsert is idempotent: the batch is marked Failed (so it does not count as a duplicate) and
-            // re-sending the corrected file converges to the same state.
-            async Task FlushAsync()
+            // Parsing (CPU) and writing (database) overlap: this thread reads, validates and maps records
+            // into chunks while WriterConnections writers each upsert a chunk on their own connection. The
+            // bounded channel keeps memory flat for 1M-row files. Chunks never share a loan number (the
+            // producer de-duplicates across the file), so parallel writers never touch the same row.
+            //
+            // Transaction per chunk, not per file: memory and lock duration stay bounded and progress is
+            // durable. The trade-off is that a file failing midway (e.g. truncated XML) leaves its earlier
+            // chunks applied. That is acceptable because files are snapshots and the upsert is idempotent:
+            // the batch is marked Failed (so it does not count as a duplicate) and re-sending the corrected
+            // file converges to the same state.
+            var channel = Channel.CreateBounded<ImportChunk>(new BoundedChannelOptions(PendingChunks)
             {
-                var (inserted, updated) = await writer.WriteChunkAsync(loans, errors, cancellationToken).ConfigureAwait(false);
-                batch.InsertedLoans += inserted;
-                batch.UpdatedLoans += updated;
-                loans.Clear();
-                chunkNumbers.Clear();
-                errors.Clear();
-            }
+                SingleReader = false,
+                SingleWriter = true,
+                FullMode = BoundedChannelFullMode.Wait,
+            });
 
-            async Task ReadAllAsync()
-            {
-                await foreach (var result in reader.ReadAsync(file, profile, today, cancellationToken).ConfigureAwait(false))
-                {
-                    batch.TotalRows++;
+            var writers = Enumerable.Range(0, WriterConnections).Select(_ => new ChunkWriterState()).ToArray();
+            var consumer = Task.WhenAll(writers.Select(w =>
+                Task.Run(() => WriteChunksAsync(channel, batch, w, cancellationToken), CancellationToken.None)));
 
-                    if (result.IsValid && chunkNumbers.Add(result.Record!.LoanNumber))
-                    {
-                        batch.AcceptedRows++;
-                        loans.Add(ToLoan(result.Record, today));
-                        if (loans.Count >= ChunkSize)
-                        {
-                            await FlushAsync().ConfigureAwait(false);
-                        }
-
-                        continue;
-                    }
-
-                    batch.RejectedRows++;
-                    errors.AddRange(ErrorsFor(result));
-                    if (errors.Count >= ErrorChunkSize)
-                    {
-                        await FlushAsync().ConfigureAwait(false);
-                    }
-                }
-            }
-
+            FileRejectedException? rejected = null;
             try
             {
-                await ReadAllAsync().ConfigureAwait(false);
+                await ReadChunksAsync(batch, profile, file, today, channel.Writer, cancellationToken).ConfigureAwait(false);
             }
-            catch (FileRejectedException)
+            catch (FileRejectedException ex)
             {
-                // Keep the batch counters truthful: rows accepted before the file broke are persisted.
-                await FlushAsync().ConfigureAwait(false);
+                // Rows accepted before the file broke were already queued; they are persisted below and
+                // the batch counters stay truthful.
+                rejected = ex;
+            }
+            catch (ChannelClosedException)
+            {
+                // The writer failed and closed the channel; its exception is rethrown by awaiting it below.
+            }
+            catch (Exception ex)
+            {
+                channel.Writer.TryComplete(ex);
+                await Task.WhenAny(consumer).ConfigureAwait(false);
                 throw;
             }
 
-            await FlushAsync().ConfigureAwait(false);
+            channel.Writer.TryComplete();
+            try
+            {
+                await consumer.ConfigureAwait(false);
+            }
+            catch (Exception) when (writers.Select(w => w.Failure).FirstOrDefault(f => f is not null) is { } first)
+            {
+                // Writers that were still draining the channel fail with the same error; report the original.
+                ExceptionDispatchInfo.Throw(first);
+            }
+            finally
+            {
+                batch.InsertedLoans += writers.Sum(w => w.Inserted);
+                batch.UpdatedLoans += writers.Sum(w => w.Updated);
+                batch.UnchangedLoans += writers.Sum(w => w.Unchanged);
+            }
+
+            if (rejected is not null)
+            {
+                throw rejected;
+            }
+
             batch.Status = batch.RejectedRows > 0 ? ImportStatus.CompletedWithErrors : ImportStatus.Completed;
         }
         catch (FileRejectedException ex)
@@ -181,13 +201,124 @@ public sealed partial class ImportService(
         await CompleteAsync(batch, started, CancellationToken.None).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Producer: streams records, maps accepted ones to loans (coverage evaluated, policy set hashed) and
+    /// queues them in chunks of <see cref="ChunkSize"/> sorted by loan number. Loan numbers are
+    /// de-duplicated across the whole file, so no two chunks ever upsert the same key.
+    /// </summary>
+    private async Task ReadChunksAsync(
+        ImportBatch batch,
+        Ingestion.Profiles.LenderProfile profile,
+        Stream file,
+        DateOnly today,
+        ChannelWriter<ImportChunk> output,
+        CancellationToken cancellationToken)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var chunk = new ImportChunk();
+
+        try
+        {
+            await foreach (var result in reader.ReadAsync(file, profile, today, cancellationToken).ConfigureAwait(false))
+            {
+                batch.TotalRows++;
+
+                if (result.IsValid && seen.Add(result.Record!.LoanNumber))
+                {
+                    batch.AcceptedRows++;
+                    var loan = ToLoan(result.Record, today);
+                    chunk.Loans.Add(new StagedLoan(loan, PolicySetHash.Compute(loan.Policies)));
+                    if (chunk.Loans.Count >= ChunkSize)
+                    {
+                        await output.WriteAsync(chunk.Seal(), cancellationToken).ConfigureAwait(false);
+                        chunk = new ImportChunk();
+                    }
+
+                    continue;
+                }
+
+                batch.RejectedRows++;
+                chunk.Errors.AddRange(ErrorsFor(result));
+                if (chunk.Errors.Count >= ErrorChunkSize)
+                {
+                    await output.WriteAsync(chunk.Seal(), cancellationToken).ConfigureAwait(false);
+                    chunk = new ImportChunk();
+                }
+            }
+        }
+        catch (FileRejectedException)
+        {
+            await output.WriteAsync(chunk.Seal(), cancellationToken).ConfigureAwait(false);
+            throw;
+        }
+
+        if (!chunk.IsEmpty)
+        {
+            await output.WriteAsync(chunk.Seal(), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Consumer: writes queued chunks, one transaction each, on its own connection. The first writer to
+    /// fail closes the channel with its exception, which stops the producer and the other writers.
+    /// </summary>
+    private async Task WriteChunksAsync(Channel<ImportChunk> channel, ImportBatch batch, ChunkWriterState state, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            var writer = new BulkImportWriter(connection, batch.LenderId, batch.Id, batch.ReceivedAt);
+            await writer.PrepareAsync(cancellationToken).ConfigureAwait(false);
+
+            await foreach (var chunk in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var outcome = await writer.WriteChunkAsync(chunk.Loans, chunk.Errors, cancellationToken).ConfigureAwait(false);
+                state.Inserted += outcome.Inserted;
+                state.Updated += outcome.Updated;
+                state.Unchanged += outcome.Unchanged;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (channel.Writer.TryComplete(ex))
+            {
+                state.Failure = ex;
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Per-writer counters (no sharing between threads) and the error that stopped the import, if any.</summary>
+    private sealed class ChunkWriterState
+    {
+        public int Inserted { get; set; }
+        public int Updated { get; set; }
+        public int Unchanged { get; set; }
+        public Exception? Failure { get; set; }
+    }
+
+    private sealed class ImportChunk
+    {
+        public List<StagedLoan> Loans { get; } = new(ChunkSize);
+        public List<RecordError> Errors { get; } = [];
+        public bool IsEmpty => Loans.Count == 0 && Errors.Count == 0;
+
+        /// <summary>Sorts loans by loan number (index locality for the upsert) and hands the chunk off.</summary>
+        public ImportChunk Seal()
+        {
+            Loans.Sort(static (a, b) => string.CompareOrdinal(a.Loan.LoanNumber, b.Loan.LoanNumber));
+            return this;
+        }
+    }
+
     private async Task CompleteAsync(ImportBatch batch, long started, CancellationToken cancellationToken)
     {
         batch.DurationMs = (long)timeProvider.GetElapsedTime(started).TotalMilliseconds;
         batch.CompletedAt = timeProvider.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         LogCompleted(logger, batch.Id, batch.FileName, batch.Status, batch.TotalRows, batch.AcceptedRows,
-            batch.RejectedRows, batch.InsertedLoans, batch.UpdatedLoans, batch.DurationMs);
+            batch.RejectedRows, batch.InsertedLoans, batch.UpdatedLoans, batch.UnchangedLoans, batch.DurationMs);
     }
 
     /// <summary>Builds a transient loan and stores its coverage assessment so it is written in the same COPY.</summary>
@@ -231,7 +362,7 @@ public sealed partial class ImportService(
     {
         if (result.IsValid)
         {
-            // Valid on its own but the loan number already appeared in this chunk; the reader normally
+            // Valid on its own but the loan number already appeared in this file; the reader normally
             // catches this, but upserting the same key twice in one statement is an error in PostgreSQL.
             return [new RecordError(result.RowNumber, result.Record!.LoanNumber, CanonicalField.LoanNumber,
                 ErrorCodes.DuplicateLoan, "Loan number appears more than once in the file", result.Record.LoanNumber)];
@@ -242,14 +373,16 @@ public sealed partial class ImportService(
             : [new RecordError(result.RowNumber, null, null, ErrorCodes.MalformedRecord, "Record could not be read")];
     }
 
-    private static async Task<(Stream File, bool Owned)> EnsureSeekableAsync(Stream content, CancellationToken cancellationToken)
+    private static async Task<(Stream File, bool Owned)> EnsureLocalAsync(Stream content, CancellationToken cancellationToken)
     {
-        if (content.CanSeek)
+        if (content is FileStream or MemoryStream && content.CanSeek)
         {
             return (content, false);
         }
 
-        // Spool non-seekable uploads to a temp file so we can hash first and then parse, without buffering in memory.
+        // Spool anything else (an upload, a network stream) to a temp file without buffering it in memory:
+        // we hash first and then parse, and parsers read local files with faster synchronous readers
+        // (XML: ~1.35x), which a request body would not allow.
         var temp = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None,
             bufferSize: 81_920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
         try
@@ -283,7 +416,7 @@ public sealed partial class ImportService(
     private static partial void LogDuplicate(ILogger logger, string fileName, long originalBatchId);
 
     [LoggerMessage(Level = LogLevel.Information,
-        Message = "Import batch {BatchId} ({FileName}) {Status}: {TotalRows} rows, {Accepted} accepted, {Rejected} rejected, {Inserted} inserted, {Updated} updated in {DurationMs} ms")]
+        Message = "Import batch {BatchId} ({FileName}) {Status}: {TotalRows} rows, {Accepted} accepted, {Rejected} rejected, {Inserted} inserted, {Updated} updated, {Unchanged} unchanged in {DurationMs} ms")]
     private static partial void LogCompleted(ILogger logger, long batchId, string fileName, ImportStatus status,
-        int totalRows, int accepted, int rejected, int inserted, int updated, long durationMs);
+        int totalRows, int accepted, int rejected, int inserted, int updated, int unchanged, long durationMs);
 }

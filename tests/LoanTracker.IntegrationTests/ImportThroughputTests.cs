@@ -29,13 +29,13 @@ public class ImportThroughputTests(ApiFactory factory, ITestOutputHelper output)
         var rowsPerSecond = Rows / stopwatch.Elapsed.TotalSeconds;
         output.WriteLine($"Imported {Rows:N0} records (1-2 policies each, {rejected:N0} rejected) in {stopwatch.ElapsedMilliseconds:N0} ms: {rowsPerSecond:N0} rows/sec end to end");
 
-        // Re-importing the same loans takes the update path (policy replace) for every row.
+        // Re-importing the same loans (different file bytes) finds every loan unchanged and rewrites nothing.
         Reader.Returns(Generate());
         stopwatch.Restart();
         var again = await ImportAsync("ACB", "ACB_portfolio_big_2.csv", "big file again");
         stopwatch.Stop();
-        Assert.Equal((0, Rows - rejected), (again.InsertedLoans, again.UpdatedLoans));
-        output.WriteLine($"Re-imported (all updates) in {stopwatch.ElapsedMilliseconds:N0} ms: {Rows / stopwatch.Elapsed.TotalSeconds:N0} rows/sec");
+        Assert.Equal((0, 0, Rows - rejected), (again.InsertedLoans, again.UpdatedLoans, again.UnchangedLoans));
+        output.WriteLine($"Re-imported (all unchanged) in {stopwatch.ElapsedMilliseconds:N0} ms: {Rows / stopwatch.Elapsed.TotalSeconds:N0} rows/sec");
     }
 
     private static IEnumerable<RecordResult> Generate()

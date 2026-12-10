@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\LoanTracker.Domain\LoanTracker.Domain.csproj" />
     <ProjectReference Include="..\..\src\LoanTracker.Ingestion\LoanTracker.Ingestion.csproj" />
+    <ProjectReference Include="..\..\src\LoanTracker.Infrastructure\LoanTracker.Infrastructure.csproj" />
     <ProjectReference Include="..\..\tools\LoanTracker.DataGen\LoanTracker.DataGen.csproj" />
   </ItemGroup>
 </Project>

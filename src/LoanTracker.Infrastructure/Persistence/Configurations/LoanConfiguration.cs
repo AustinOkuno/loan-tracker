@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 internal sealed class LoanConfiguration : IEntityTypeConfiguration<Loan>
 {
+    public const string PolicySetHashProperty = "PolicySetHash";
+
     public void Configure(EntityTypeBuilder<Loan> builder)
     {
         builder.Property(l => l.LoanNumber).HasMaxLength(ColumnLengths.LoanNumber);
@@ -19,8 +21,14 @@ internal sealed class LoanConfiguration : IEntityTypeConfiguration<Loan>
         builder.Property(l => l.OriginalBalance).HasColumnType(ColumnLengths.Money);
         builder.Property(l => l.PrincipalBalance).HasColumnType(ColumnLengths.Money);
 
+        // Fingerprint of the policy set last imported for this loan (see Importing/PolicySetHash). A
+        // persistence detail of the importer, so a shadow property rather than part of the domain entity.
+        builder.Property<long?>(PolicySetHashProperty);
+
         builder.HasOne(l => l.Lender).WithMany(l => l.Loans).HasForeignKey(l => l.LenderId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<ImportBatch>().WithMany().HasForeignKey(l => l.LastImportBatchId).OnDelete(DeleteBehavior.SetNull);
+        // LastImportBatchId is provenance ("which file last changed this loan"), deliberately without a
+        // foreign key: the importer only ever writes the id of the batch it is running, and the per-row
+        // FK check plus its index cost ~12% of a first import (docs/BENCHMARKS.md). Batches are never deleted.
         builder.HasMany(l => l.Policies).WithOne(p => p.Loan).HasForeignKey(p => p.LoanId).OnDelete(DeleteBehavior.Cascade);
 
         // Upsert key for imports. Its leading column also serves "filter by lender" queries,
@@ -34,8 +42,11 @@ internal sealed class LoanConfiguration : IEntityTypeConfiguration<Loan>
         builder.HasIndex(l => l.LapsedSince);
         builder.HasIndex(l => new { l.LenderId, l.CoverageStatus });
 
-        // Case-insensitive search: loan number prefix and borrower name contains (ILIKE).
-        builder.HasIndex(l => l.LoanNumber, "ix_loans_loan_number_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+        // Case-insensitive search. Borrower name "contains" (ILIKE '%x%') needs a trigram index. Loan number
+        // search is a prefix, served by a btree on upper(loan_number) text_pattern_ops: one entry per loan
+        // instead of ~12 trigrams, and it also serves 1-2 character prefixes, which trigrams cannot. EF
+        // cannot model expression indexes, so migration ImportChangeDetection creates
+        // ix_loans_loan_number_upper with raw SQL; LoanEndpoints queries upper(loan_number) LIKE 'X%'.
         builder.HasIndex(l => l.BorrowerName, "ix_loans_borrower_name_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
     }
 }
