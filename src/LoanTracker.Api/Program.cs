@@ -1,20 +1,10 @@
-using Scalar.AspNetCore;
+using LoanTracker.Api.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.AddLoanTrackerApi();
 
 var app = builder.Build();
-
-app.UseExceptionHandler();
-app.MapOpenApi();
-app.MapScalarApiReference();
-
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
-    .WithName("Health")
-    .WithTags("System");
-
+app.MapLoanTrackerApi();
 app.Run();
 
 /// <summary>Exposed so integration tests can host the app with WebApplicationFactory.</summary>
