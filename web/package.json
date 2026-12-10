@@ -16,11 +16,6 @@
     "test": "vitest",
     "format": "prettier --write ."
   },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
-  },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",
     "lucide-react": "1.89.0",

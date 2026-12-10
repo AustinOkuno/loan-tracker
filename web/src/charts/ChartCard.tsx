@@ -1,4 +1,4 @@
-import { BarChart3, Table2 } from 'lucide-react';
+import { Table2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Card } from '../components/Card';
 
@@ -32,18 +32,14 @@ export function ChartCard({
         <button
           type="button"
           aria-pressed={showTable}
+          aria-label={`Table view of ${title}`}
           onClick={() => {
             setShowTable((v) => !v);
           }}
-          className="border-line text-ink-muted hover:text-ink inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium hover:bg-slate-50"
+          className="border-line text-ink-muted hover:text-ink aria-pressed:bg-navy-800 aria-pressed:border-navy-800 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium hover:bg-slate-50 aria-pressed:text-white"
         >
-          {showTable ? (
-            <BarChart3 className="size-3.5" aria-hidden />
-          ) : (
-            <Table2 className="size-3.5" aria-hidden />
-          )}
-          {showTable ? 'Chart' : 'Table'}
-          <span className="sr-only"> view of {title}</span>
+          <Table2 className="size-3.5" aria-hidden />
+          Table
         </button>
       }
     >

@@ -10,6 +10,7 @@ const currencyCompact = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
   currency: 'USD',
   notation: 'compact',
+  minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 });
 const integer = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });

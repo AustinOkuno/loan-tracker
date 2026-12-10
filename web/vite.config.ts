@@ -12,6 +12,23 @@ export default defineConfig(({ mode }) => {
   return {
     // The MSW plugin only serves /mockServiceWorker.js; it is never part of a normal build.
     plugins: [react(), tailwindcss(), ...(useMocks ? [msw({ mode: 'worker-only' })] : [])],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Long-lived vendor chunks: app deploys do not bust the cached chart/React bundles.
+          codeSplitting: {
+            groups: [
+              { name: 'charts', test: /node_modules[\\/](recharts|victory-vendor|d3-|es-toolkit)/ },
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              },
+              { name: 'vendor', test: /node_modules[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {

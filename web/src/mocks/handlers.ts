@@ -58,7 +58,14 @@ export const handlers = [
     return HttpResponse.json(buildSummary());
   }),
 
-  http.get('*/api/lenders', () => HttpResponse.json(lenders)),
+  http.get('*/api/lenders', () =>
+    HttpResponse.json(
+      lenders.map((l) => ({
+        ...l,
+        loanCount: loans.filter((loan) => loan.lenderCode === l.code).length,
+      })),
+    ),
+  ),
 
   http.get('*/api/loans', async ({ request }) => {
     await delay();
@@ -130,7 +137,8 @@ export const handlers = [
     const file = form.get('file');
     const lender = lenders.find((l) => l.code === code);
     if (!lender) return problem(400, 'Unknown lender', `Lender '${code}' is not configured.`);
-    if (!(file instanceof File) || file.size === 0)
+    // Not `instanceof File`: under jsdom the request's File comes from a different realm.
+    if (file === null || typeof file === 'string' || file.size === 0)
       return problem(400, 'Empty file', 'The uploaded file is empty.');
     const expected = EXTENSIONS[lender.format];
     if (!file.name.toLowerCase().endsWith(expected))
