@@ -1,0 +1,28 @@
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+charset = utf-8
+
+[*.{json,yml,yaml,ts,tsx,js,jsx,css,html,md}]
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_sort_system_directives_first = true
+# Formatting a currency with the current culture is fine: the service runs with invariant globalization.
+dotnet_diagnostic.CA1305.severity = none
+# Public API is not a reusable library; these add noise without value here.
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1002.severity = none
+
+[tests/**.cs]
+# Test names use Method_Condition_Expected with underscores.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1861.severity = none

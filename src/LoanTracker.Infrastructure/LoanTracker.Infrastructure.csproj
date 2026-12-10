@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LoanTracker.Domain\LoanTracker.Domain.csproj" />
+    <ProjectReference Include="..\LoanTracker.Ingestion\LoanTracker.Ingestion.csproj" />
+  </ItemGroup>
+</Project>

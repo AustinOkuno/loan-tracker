@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Bogus" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LoanTracker.Domain\LoanTracker.Domain.csproj" />
+    <ProjectReference Include="..\..\src\LoanTracker.Ingestion\LoanTracker.Ingestion.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LoanTracker.UnitTests" />
+  </ItemGroup>
+</Project>

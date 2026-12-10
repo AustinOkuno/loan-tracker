@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LoanTracker.Domain\LoanTracker.Domain.csproj" />
+    <ProjectReference Include="..\LoanTracker.Ingestion\LoanTracker.Ingestion.csproj" />
+    <ProjectReference Include="..\LoanTracker.Infrastructure\LoanTracker.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LoanTracker.IntegrationTests" />
+  </ItemGroup>
+</Project>
