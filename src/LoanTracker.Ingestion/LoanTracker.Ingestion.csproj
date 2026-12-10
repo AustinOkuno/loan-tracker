@@ -9,4 +9,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="LoanTracker.UnitTests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Lender profiles live at the repo root (config/lenders) and ship next to the assembly so the
+         default IngestionOptions.ProfilesPath works in tests, `dotnet run` and Docker images alike. -->
+    <None Include="..\..\config\lenders\*.json" Link="lenders\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

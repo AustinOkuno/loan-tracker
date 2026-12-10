@@ -1,0 +1,55 @@
+{
+  "code": "ACB",
+  "name": "Alamo Community Bank",
+  "format": "Csv",
+  "dateFormats": ["MM/dd/yyyy", "M/d/yyyy"],
+  "csv": { "delimiter": "," },
+  "fields": {
+    "LoanNumber": "LOAN_NO",
+    "BorrowerName": "BORROWER_NAME",
+    "PropertyStreet": "PROP_ADDR",
+    "PropertyCity": "PROP_CITY",
+    "PropertyState": "PROP_ST",
+    "PropertyZip": "PROP_ZIP",
+    "LoanType": "LOAN_TYPE",
+    "OriginalBalance": "ORIG_AMT",
+    "PrincipalBalance": "CUR_PRIN_BAL",
+    "OriginationDate": "ORIG_DT",
+    "MaturityDate": "MAT_DT",
+    "FloodZone": "FLOOD_ZONE"
+  },
+  "policyGroups": [
+    {
+      "coverageType": "Hazard",
+      "fields": {
+        "Carrier": "HAZ_CARRIER",
+        "PolicyNumber": "HAZ_POLICY_NO",
+        "CoverageAmount": "HAZ_COV_AMT",
+        "EffectiveDate": "HAZ_EFF_DT",
+        "ExpirationDate": "HAZ_EXP_DT",
+        "CancellationDate": "HAZ_CXL_DT"
+      }
+    },
+    {
+      "coverageType": "Flood",
+      "fields": {
+        "Carrier": "FLD_CARRIER",
+        "PolicyNumber": "FLD_POLICY_NO",
+        "CoverageAmount": "FLD_COV_AMT",
+        "EffectiveDate": "FLD_EFF_DT",
+        "ExpirationDate": "FLD_EXP_DT",
+        "CancellationDate": "FLD_CXL_DT"
+      }
+    }
+  ],
+  "valueMaps": {
+    "LoanType": {
+      "CONV": "Conventional",
+      "FHA": "Fha",
+      "VA": "Va",
+      "USDA": "Usda",
+      "HELOC": "Heloc",
+      "JUMBO": "Jumbo"
+    }
+  }
+}
