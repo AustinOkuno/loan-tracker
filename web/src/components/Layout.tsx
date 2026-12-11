@@ -1,4 +1,5 @@
-import { FileUp, LayoutDashboard, ListChecks, Menu, ShieldCheck, X } from 'lucide-react';
+import { CodeXml, FileUp, LayoutDashboard, ListChecks, Menu, ShieldCheck, X } from 'lucide-react';
+import { IS_DEMO } from '../api/client';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 
@@ -7,6 +8,31 @@ const NAV = [
   { to: '/loans', label: 'Loans', icon: ListChecks, end: false },
   { to: '/imports', label: 'Imports', icon: FileUp, end: false },
 ] as const;
+
+const REPO_URL = 'https://github.com/AustinOkuno/loan-tracker';
+
+/** Shown on the static live demo so visitors know what they are looking at and where the code is. */
+function DemoBanner() {
+  return (
+    <div
+      data-testid="demo-banner"
+      className="mb-6 flex flex-col gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>
+        <span className="font-semibold">Live demo.</span> Generated portfolio of fictional loans,
+        answered in your browser. Try importing a sample lender file on the Imports page. The real
+        system is a .NET 10 API on PostgreSQL.
+      </p>
+      <a
+        href={REPO_URL}
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-sky-900 px-3 py-1.5 font-medium text-white hover:bg-sky-800"
+      >
+        <CodeXml className="size-4" aria-hidden />
+        View source
+      </a>
+    </div>
+  );
+}
 
 function Brand() {
   return (
@@ -50,7 +76,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const mocked = import.meta.env.VITE_USE_MOCKS === 'true';
+  const mocked = import.meta.env.VITE_USE_MOCKS === 'true' && !IS_DEMO;
 
   useEffect(() => {
     // Close the mobile drawer whenever the route changes.
@@ -117,6 +143,7 @@ export function Layout() {
 
       <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-7xl">
+          {IS_DEMO && <DemoBanner />}
           <Outlet />
         </div>
       </main>

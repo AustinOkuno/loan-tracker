@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
   const useMocks = env.VITE_USE_MOCKS === 'true';
 
   return {
+    // GitHub Pages serves the live demo from /<repo>/.
+    base: env.VITE_BASE || '/',
     // The MSW plugin only serves /mockServiceWorker.js; it is never part of a normal build.
     plugins: [react(), tailwindcss(), ...(useMocks ? [msw({ mode: 'worker-only' })] : [])],
     build: {

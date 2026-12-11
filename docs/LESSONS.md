@@ -209,3 +209,15 @@ this before each work session and appends to it after. Newest first within each 
   real stack caught it. Run the UI against the real API before merging frontend work.
 - **Sandbox restarts stop Docker.** Integration tests then all fail in < 1 s with no assertion output;
   check `docker ps` before reading anything into a red integration run.
+
+## Deployment
+- **A static demo can reuse the MSW handlers without a service worker.** `getResponse(handlers, request)`
+  from `msw` answers a `Request` directly, so `VITE_DEMO=true` swaps `fetch` for an in-browser handler call
+  and the demo deploys to GitHub Pages with no backend. Sample-file imports replay results captured from
+  the real API (`web/src/demo/sampleResults.json`); regenerate them if validation rules change.
+- **jsdom drops `File` names in `FormData`**, so multipart upload tests in Vitest get a 400 from the
+  handler. Build the multipart body by hand in tests.
+- **The agent proxy blocks repo settings APIs** (description/homepage PATCH, topics PUT, Pages API) and
+  branch deletion. Those need the owner's browser session; ask once with exact values.
+- **SPA deep links on GitHub Pages** need `404.html` copied from `index.html` and the router `basename`
+  taken from `import.meta.env.BASE_URL`.
