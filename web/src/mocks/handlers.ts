@@ -214,6 +214,7 @@ export const handlers = [
       rejectedRows,
       insertedLoans: totalRows - rejectedRows,
       updatedLoans: 0,
+      unchangedLoans: 0,
       durationMs,
       rowsPerSecond: Math.round(totalRows / (durationMs / 1000)),
       errorRate: totalRows > 0 ? rejectedRows / totalRows : 0,

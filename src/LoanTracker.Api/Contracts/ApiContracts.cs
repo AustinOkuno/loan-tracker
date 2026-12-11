@@ -31,6 +31,7 @@ public sealed record ImportBatchDto(
     int RejectedRows,
     int InsertedLoans,
     int UpdatedLoans,
+    int UnchangedLoans,
     long DurationMs,
     double RowsPerSecond,
     double ErrorRate,

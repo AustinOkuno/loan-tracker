@@ -42,7 +42,10 @@ flowchart LR
    model. Three very different formats (flat CSV, nested JSON, namespaced XML with attributes) prove
    the abstraction. New lender = new profile + sample file + tests.
 2. **Streaming end to end.** Parsers yield records (`IAsyncEnumerable`) and the importer writes in
-   chunks, so memory stays flat for million-row files.
+   chunks, so memory stays flat for million-row files. Parsing and writing overlap: the import thread
+   parses and validates into 5k-row chunks on a bounded channel while three connections upsert chunks
+   in parallel (binary COPY into a temp stage, one set-based upsert, policy COPY). Measured in
+   [`BENCHMARKS.md`](BENCHMARKS.md).
 3. **Validation is per record, never per file.** One bad row should not block 99,999 good ones. Every
    rejected row is stored with a stable error code, field, and raw value so an integration analyst can
    send the bank a precise defect report. Only structurally unreadable files fail as a whole.
@@ -50,7 +53,9 @@ flowchart LR
    result is stored on each loan at import time and refreshed daily (statuses change as time passes:
    expiring today becomes lapsed tomorrow). This keeps dashboard queries as indexed SQL filters.
 5. **Idempotent imports.** Files are hashed (SHA-256); exact re-sends are detected. Loans upsert on
-   `(lender_id, loan_number)` and their policy set is replaced, so replaying a file is safe.
+   `(lender_id, loan_number)` and their policy set is replaced, so replaying a file is safe. Loans whose
+   content (including a hash of the policy set) is identical are skipped without writing, so the
+   typical daily snapshot, mostly unchanged, costs little more than parsing it.
 6. **Testable time.** All "today" logic goes through `TimeProvider`, so tests pin the date.
 7. **Two ways in, one pipeline.** Files arrive by upload (`POST /api/imports`) or by an SFTP-style drop
    into `<inbox>/<LENDERCODE>/`. `InboxWatcherService` polls (not `FileSystemWatcher`, which misses events

@@ -63,13 +63,17 @@ internal sealed class LoanFaker
     private readonly Faker _english;
     private readonly Faker _spanish;
     private readonly Faker _vietnamese;
+    private readonly Random _changeRng;
+    private readonly double _changeRate;
     private long _nextPolicyId;
 
-    public LoanFaker(LenderDialect dialect, DateOnly asOf, int seed)
+    public LoanFaker(LenderDialect dialect, DateOnly asOf, int seed, double changeRate = 0)
     {
         _dialect = dialect;
         _asOf = asOf;
         _rng = SeedStreams.Create(seed, dialect.Code, SeedStreams.Loans);
+        _changeRng = SeedStreams.Create(seed, dialect.Code, SeedStreams.Changes);
+        _changeRate = changeRate;
 
         // Never touch Bogus's global Randomizer.Seed: each faker gets its own seeded Randomizer.
         _english = new Faker("en") { Random = new Randomizer(SeedStreams.Derive(seed, dialect.Code, SeedStreams.Names + ".en")) };
@@ -117,6 +121,13 @@ internal sealed class LoanFaker
         };
 
         AddPolicies(loan, scenario, propertyValue, city.Exposure == FloodExposure.Coastal);
+
+        // "Next snapshot" mode: a payment posted, so the principal drops a little. Applied after the
+        // policies so their amounts (and the loans RNG) stay identical to the base snapshot.
+        if (_changeRate > 0 && _changeRng.NextDouble() < _changeRate && loan.PrincipalBalance > 1m)
+        {
+            loan.PrincipalBalance = decimal.Round(loan.PrincipalBalance * 0.995m, 2);
+        }
 
         var expected = CoverageEvaluator.Evaluate(loan, _asOf);
         return new GeneratedLoan(rowNumber, loan, firstName, lastName, scenario, termYears, expected);

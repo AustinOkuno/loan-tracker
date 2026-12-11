@@ -1,0 +1,404 @@
+{
+  "date": "2026-12-10",
+  "label": "100,000 rows/file, formats csv,json,xml, 3 runs \u002B 1 warm-up, seed 42, error rate 3 %, change rate 5 %",
+  "settings": {
+    "rows": "100000",
+    "formats": "csv,json,xml",
+    "runs": "3",
+    "warmup": "1",
+    "seed": "42",
+    "errorRate": "0.03",
+    "changeRate": "0.05",
+    "asOf": "2026-12-01"
+  },
+  "machine": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "architecture": "X64",
+    "runtime": ".NET 10.0.15",
+    "logicalCpus": 4,
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memoryGb": 15.7,
+    "postgreSql": "16.16",
+    "database": "Testcontainers postgres:16-alpine, default settings"
+  },
+  "parse": [
+    {
+      "format": "csv",
+      "rows": 100000,
+      "bytes": 19933343,
+      "medianMs": 508.7419,
+      "rowsPerSecond": 196563.32611880408,
+      "runsMs": [
+        508.7419,
+        459.6018,
+        535.8512
+      ],
+      "megabytesPerSecond": 37.36652565714817
+    },
+    {
+      "format": "json",
+      "rows": 100000,
+      "bytes": 63753076,
+      "medianMs": 922.2269,
+      "rowsPerSecond": 108433.18493529088,
+      "runsMs": [
+        884.3585,
+        922.2269,
+        987.1186
+      ],
+      "megabytesPerSecond": 65.9270198831716
+    },
+    {
+      "format": "xml",
+      "rows": 100000,
+      "bytes": 65957167,
+      "medianMs": 1128.6853,
+      "rowsPerSecond": 88598.6554445247,
+      "runsMs": [
+        1171.3119,
+        1128.6853,
+        1124.3034
+      ],
+      "megabytesPerSecond": 55.730021601962804
+    }
+  ],
+  "imports": [
+    {
+      "format": "csv",
+      "scenario": "first import (empty DB)",
+      "rows": 100000,
+      "medianMs": 10404.5229,
+      "rowsPerSecond": 9611.20475788467,
+      "inserted": 97000,
+      "updated": 0,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        10165.2329,
+        10404.5229,
+        11243.148
+      ]
+    },
+    {
+      "format": "csv",
+      "scenario": "re-import, unchanged",
+      "rows": 100000,
+      "medianMs": 10881.5075,
+      "rowsPerSecond": 9189.903145313276,
+      "inserted": 0,
+      "updated": 97000,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        10881.5075,
+        10405.6027,
+        11077.3552
+      ]
+    },
+    {
+      "format": "csv",
+      "scenario": "re-import, changed loans",
+      "rows": 100000,
+      "medianMs": 10823.1737,
+      "rowsPerSecond": 9239.43408577098,
+      "inserted": 0,
+      "updated": 97000,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        10823.1737,
+        11552.4711,
+        10814.3201
+      ]
+    },
+    {
+      "format": "json",
+      "scenario": "first import (empty DB)",
+      "rows": 100000,
+      "medianMs": 11609.4089,
+      "rowsPerSecond": 8613.702976729504,
+      "inserted": 97000,
+      "updated": 0,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        11463.0442,
+        12437.5765,
+        11609.4089
+      ]
+    },
+    {
+      "format": "json",
+      "scenario": "re-import, unchanged",
+      "rows": 100000,
+      "medianMs": 11814.4292,
+      "rowsPerSecond": 8464.226100741285,
+      "inserted": 0,
+      "updated": 97000,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        11814.4292,
+        11733.1629,
+        13897.5811
+      ]
+    },
+    {
+      "format": "json",
+      "scenario": "re-import, changed loans",
+      "rows": 100000,
+      "medianMs": 12940.2243,
+      "rowsPerSecond": 7727.841317248264,
+      "inserted": 0,
+      "updated": 97000,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        12940.2243,
+        12309.004,
+        12947.1603
+      ]
+    },
+    {
+      "format": "xml",
+      "scenario": "first import (empty DB)",
+      "rows": 100000,
+      "medianMs": 12138.1884,
+      "rowsPerSecond": 8238.46168016308,
+      "inserted": 97000,
+      "updated": 0,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        11787.4165,
+        12138.1884,
+        12150.4018
+      ]
+    },
+    {
+      "format": "xml",
+      "scenario": "re-import, unchanged",
+      "rows": 100000,
+      "medianMs": 11794.0708,
+      "rowsPerSecond": 8478.83667105,
+      "inserted": 0,
+      "updated": 97000,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        12189.8315,
+        11258.1965,
+        11794.0708
+      ]
+    },
+    {
+      "format": "xml",
+      "scenario": "re-import, changed loans",
+      "rows": 100000,
+      "medianMs": 11838.9303,
+      "rowsPerSecond": 8446.70907472105,
+      "inserted": 0,
+      "updated": 97000,
+      "unchanged": 0,
+      "rejected": 3000,
+      "runsMs": [
+        11107.2468,
+        11838.9303,
+        12945.1014
+      ]
+    }
+  ],
+  "reevaluation": [
+    {
+      "format": "csv",
+      "loans": 97000,
+      "changed": 21995,
+      "medianMs": 7168.3565,
+      "loansPerSecond": 13531.693073579698,
+      "runsMs": [
+        6808.3736,
+        7763.2319,
+        7168.3565
+      ]
+    },
+    {
+      "format": "json",
+      "loans": 97000,
+      "changed": 32407,
+      "medianMs": 8939.1944,
+      "loansPerSecond": 10851.089668661865,
+      "runsMs": [
+        10632.9764,
+        8298.7043,
+        8939.1944
+      ]
+    },
+    {
+      "format": "xml",
+      "loans": 97000,
+      "changed": 32468,
+      "medianMs": 8879.0815,
+      "loansPerSecond": 10924.553401159794,
+      "runsMs": [
+        10209.5015,
+        8481.5964,
+        8879.0815
+      ]
+    }
+  ],
+  "accuracy": {
+    "rows": 600000,
+    "byCode": [
+      {
+        "code": "BALANCE_EXCEEDS_ORIGINAL",
+        "expected": 1374,
+        "truePositives": 1374,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "DATE_ORDER",
+        "expected": 1380,
+        "truePositives": 1380,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "DUPLICATE_LOAN",
+        "expected": 1364,
+        "truePositives": 1364,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "FUTURE_DATE",
+        "expected": 1432,
+        "truePositives": 1432,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "INVALID_AMOUNT",
+        "expected": 1354,
+        "truePositives": 1354,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "INVALID_DATE",
+        "expected": 1418,
+        "truePositives": 1418,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "INVALID_STATE",
+        "expected": 1382,
+        "truePositives": 1382,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "INVALID_ZIP",
+        "expected": 1422,
+        "truePositives": 1422,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "NON_POSITIVE_AMOUNT",
+        "expected": 1378,
+        "truePositives": 1378,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "POLICY_INCOMPLETE",
+        "expected": 1350,
+        "truePositives": 1350,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "REQUIRED",
+        "expected": 1404,
+        "truePositives": 1404,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "TOO_LONG",
+        "expected": 1398,
+        "truePositives": 1398,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "UNKNOWN_CODE",
+        "expected": 1344,
+        "truePositives": 1344,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "precision": 1,
+        "recall": 1
+      }
+    ],
+    "overall": {
+      "code": "overall",
+      "expected": 18000,
+      "truePositives": 18000,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "rowOutcomeMismatches": 0,
+    "statusCompared": 582000,
+    "statusAgreed": 582000,
+    "stageAgreed": 582000,
+    "database": [
+      {
+        "expectedLoans": 97000,
+        "storedLoans": 97000,
+        "statusAgreed": 97000,
+        "stageAgreed": 97000
+      },
+      {
+        "expectedLoans": 97000,
+        "storedLoans": 97000,
+        "statusAgreed": 97000,
+        "stageAgreed": 97000
+      },
+      {
+        "expectedLoans": 97000,
+        "storedLoans": 97000,
+        "statusAgreed": 97000,
+        "stageAgreed": 97000
+      }
+    ]
+  }
+}

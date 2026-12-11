@@ -22,9 +22,14 @@ internal sealed class XmlRecordParser : IRecordParser
     {
         var options = profile.Xml ?? throw new InvalidOperationException($"Lender profile '{profile.Code}' has no 'xml' section.");
         var extractor = new XmlRecordExtractor(profile, options);
+
+        // Async XmlReader + XNode.ReadFromAsync is about 2x slower than the synchronous path. Local files
+        // and memory never block on the network, so read those synchronously; anything else (a request
+        // body) keeps async I/O, which Kestrel requires.
+        var synchronous = stream is FileStream or MemoryStream;
         var settings = new XmlReaderSettings
         {
-            Async = true,
+            Async = !synchronous,
             CloseInput = false,
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
@@ -35,9 +40,39 @@ internal sealed class XmlRecordParser : IRecordParser
 
         using var reader = XmlReader.Create(stream, settings);
         var rowNumber = 0;
-        while (await NextRecordAsync(reader, options.RecordElement, cancellationToken).ConfigureAwait(false) is { } element)
+        while ((synchronous
+                   ? NextRecord(reader, options.RecordElement, cancellationToken)
+                   : await NextRecordAsync(reader, options.RecordElement, cancellationToken).ConfigureAwait(false)) is { } element)
         {
             yield return extractor.Extract(element, ++rowNumber);
+        }
+    }
+
+    /// <summary>Synchronous twin of <see cref="NextRecordAsync"/> for local streams.</summary>
+    private static XElement? NextRecord(XmlReader reader, string recordElement, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            while (!reader.EOF)
+            {
+                if (reader.NodeType == XmlNodeType.Element && reader.LocalName == recordElement)
+                {
+                    // ReadFrom leaves the reader on the node after the record, so don't Read() again.
+                    return (XElement)XNode.ReadFrom(reader);
+                }
+
+                if (!reader.Read())
+                {
+                    break;
+                }
+            }
+
+            return null;
+        }
+        catch (XmlException ex)
+        {
+            throw new FileRejectedException($"The file is not well-formed XML: {ex.Message}", ex);
         }
     }
 

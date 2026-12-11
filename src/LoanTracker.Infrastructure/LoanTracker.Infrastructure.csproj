@@ -7,4 +7,7 @@
     <ProjectReference Include="..\LoanTracker.Domain\LoanTracker.Domain.csproj" />
     <ProjectReference Include="..\LoanTracker.Ingestion\LoanTracker.Ingestion.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LoanTracker.UnitTests" />
+  </ItemGroup>
 </Project>

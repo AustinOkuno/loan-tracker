@@ -12,6 +12,7 @@ internal static class SeedStreams
     public const string Format = "format";
     public const string Noise = "noise";
     public const string Defects = "defects";
+    public const string Changes = "changes";
 
     public static int Derive(int seed, string lenderCode, string purpose)
     {

@@ -40,6 +40,7 @@ export function ImportStats({ batch }: { batch: ImportBatch }) {
       <Stat label="Duration" value={formatDuration(batch.durationMs)} />
       <Stat label="Loans inserted" value={formatNumber(batch.insertedLoans)} />
       <Stat label="Loans updated" value={formatNumber(batch.updatedLoans)} />
+      <Stat label="Loans unchanged" value={formatNumber(batch.unchangedLoans)} />
     </dl>
   );
 }

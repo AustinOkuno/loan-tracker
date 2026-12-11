@@ -1,7 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\LoanTracker.Ingestion\LoanTracker.Ingestion.csproj" />
     <ProjectReference Include="..\..\src\LoanTracker.Infrastructure\LoanTracker.Infrastructure.csproj" />

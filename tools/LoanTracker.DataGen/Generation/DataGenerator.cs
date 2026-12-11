@@ -12,7 +12,7 @@ internal static class DataGenerator
         ArgumentNullException.ThrowIfNull(options);
         ArgumentOutOfRangeException.ThrowIfNegative(options.Rows);
 
-        var faker = new LoanFaker(dialect, options.AsOf, options.Seed);
+        var faker = new LoanFaker(dialect, options.AsOf, options.Seed, options.ChangeRate);
         var formatter = new RecordFormatter(dialect, options.Messy, options.Seed);
         var injector = new DefectInjector(dialect, options.AsOf, options.Rows, options.ErrorRate, options.Seed);
         return Iterate(options.Rows, faker, formatter, injector);

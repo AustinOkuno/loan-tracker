@@ -67,7 +67,7 @@ public class ImportEndpointTests(ApiFactory factory) : ApiTestBase(factory)
 
         Assert.Equal((2, 0), (first.InsertedLoans, first.UpdatedLoans));
         Assert.Equal(ImportStatus.Completed, second.Status);
-        Assert.Equal((3, 1, 2), (second.AcceptedRows, second.InsertedLoans, second.UpdatedLoans));
+        Assert.Equal((3, 1, 1, 1), (second.AcceptedRows, second.InsertedLoans, second.UpdatedLoans, second.UnchangedLoans));
 
         var loans = await GetAsync<Paged<LoanSummaryDto>>("/api/loans?search=ACB-1");
         var loan = Assert.Single(loans.Items);
@@ -97,7 +97,7 @@ public class ImportEndpointTests(ApiFactory factory) : ApiTestBase(factory)
 
         // Different bytes are processed normally.
         var other = await ImportAsync("ACB", "ACB_portfolio_20261202.csv", "different bytes");
-        Assert.Equal((1, 1), (other.InsertedLoans, other.UpdatedLoans));
+        Assert.Equal((1, 0, 1), (other.InsertedLoans, other.UpdatedLoans, other.UnchangedLoans));
 
         var history = await GetAsync<Paged<ImportBatchDto>>("/api/imports");
         Assert.Equal(3, history.TotalCount);
@@ -131,7 +131,7 @@ public class ImportEndpointTests(ApiFactory factory) : ApiTestBase(factory)
         Reader.Returns(Valid(1, Loan("GCS-1")), Valid(2, Loan("GCS-2")), Valid(3, Loan("GCS-3")));
         var resent = await ImportAsync("GCS", "GCS_PORTFOLIO_20261201.xml", "<truncated");
         Assert.Equal(ImportStatus.Completed, resent.Status);
-        Assert.Equal((1, 2), (resent.InsertedLoans, resent.UpdatedLoans));
+        Assert.Equal((1, 0, 2), (resent.InsertedLoans, resent.UpdatedLoans, resent.UnchangedLoans));
     }
 
     [Theory]

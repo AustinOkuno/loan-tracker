@@ -94,6 +94,10 @@ namespace LoanTracker.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("total_rows");
 
+                    b.Property<int>("UnchangedLoans")
+                        .HasColumnType("integer")
+                        .HasColumnName("unchanged_loans");
+
                     b.Property<int>("UpdatedLoans")
                         .HasColumnType("integer")
                         .HasColumnName("updated_loans");
@@ -336,6 +340,10 @@ namespace LoanTracker.Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("origination_date");
 
+                    b.Property<long?>("PolicySetHash")
+                        .HasColumnType("bigint")
+                        .HasColumnName("policy_set_hash");
+
                     b.Property<decimal>("PrincipalBalance")
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("principal_balance");
@@ -381,9 +389,6 @@ namespace LoanTracker.Infrastructure.Migrations
                     b.HasIndex("LapsedSince")
                         .HasDatabaseName("ix_loans_lapsed_since");
 
-                    b.HasIndex("LastImportBatchId")
-                        .HasDatabaseName("ix_loans_last_import_batch_id");
-
                     b.HasIndex("LpiStage")
                         .HasDatabaseName("ix_loans_lpi_stage");
 
@@ -399,12 +404,6 @@ namespace LoanTracker.Infrastructure.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "BorrowerName" }, "ix_loans_borrower_name_trgm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "BorrowerName" }, "ix_loans_borrower_name_trgm"), new[] { "gin_trgm_ops" });
-
-                    b.HasIndex(new[] { "LoanNumber" }, "ix_loans_loan_number_trgm")
-                        .HasDatabaseName("ix_loans_loan_number_trgm");
-
-                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "LoanNumber" }, "ix_loans_loan_number_trgm"), "gin");
-                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "LoanNumber" }, "ix_loans_loan_number_trgm"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("loans");
                 });
@@ -453,12 +452,6 @@ namespace LoanTracker.Infrastructure.Migrations
 
             modelBuilder.Entity("LoanTracker.Domain.Entities.Loan", b =>
                 {
-                    b.HasOne("LoanTracker.Domain.Entities.ImportBatch", null)
-                        .WithMany()
-                        .HasForeignKey("LastImportBatchId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_loans_import_batches_last_import_batch_id");
-
                     b.HasOne("LoanTracker.Domain.Entities.Lender", "Lender")
                         .WithMany("Loans")
                         .HasForeignKey("LenderId")
