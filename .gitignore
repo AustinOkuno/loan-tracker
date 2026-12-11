@@ -495,3 +495,6 @@ test-results/
 artifacts/
 bench-results/*.tmp
 inbox/
+
+# Private notes kept out of the public repo
+docs/RESUME.md

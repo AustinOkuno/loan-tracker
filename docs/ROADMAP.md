@@ -13,7 +13,7 @@ in every PR that changes scope.
 | M3 | Data generator with labeled defects + benchmark harness (rows/sec, detection precision/recall) | ✅ |
 | M4 | React + TypeScript dashboard (summary, at-risk loans, loan detail, import upload + error report) | ✅ |
 | M5 | Docker Compose stack, Playwright e2e in CI, inbox-folder watcher, daily re-evaluation job | ✅ |
-| M6 | README with screenshots and measured results, deployment, resume bullets | ✅ |
+| M6 | README with screenshots and measured results, deployment docs | ✅ |
 
 ## Week-by-week plan (for a student building this by hand, ~10–12 h/week)
 
@@ -31,7 +31,7 @@ in every PR that changes scope.
 **Week 3: dashboard, e2e, polish**
 - Day 1–3: React dashboard (KPI tiles, at-risk table with filters, loan detail, import page + error report).
 - Day 4: Docker Compose, Playwright e2e in CI.
-- Day 5: README with screenshots, architecture diagram, resume bullets; demo script for interviews.
+- Day 5: README with screenshots, architecture diagram; demo script.
 
 ## Phase 2 backlog (prioritized)
 1. Import detail page for a `Duplicate` batch: explain the re-send and link to the original batch.
