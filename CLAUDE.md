@@ -37,6 +37,16 @@ At the end of each work session (or PR):
 3. If you repeated the same multi-step procedure twice, write it down under "Procedures" below.
 
 ## Procedures
+### Run parallel work streams
+1. Land shared contracts first (interfaces, `docs/API.md`, `docs/DATA_FORMATS.md`) and pre-create projects in the `.sln`.
+2. One `git worktree add /home/user/wt/<name> -b feat/<name> origin/main` per stream; give each agent its absolute path,
+   the files it owns, and the files it must not touch.
+3. Only the coordinating session edits the milestone table in `docs/ROADMAP.md`; agents may edit only their own row.
+4. Merge one PR at a time; after each merge, merge `main` into the next branch, union-resolve `docs/LESSONS.md`,
+   re-run checks, push, open the PR, wait for green, squash-merge.
+5. Before merging a backend and frontend that were built against mocks, run them together against real data
+   (generated files through the real API) and look at the UI; mocks hide contract drift.
+
 ### Ship a PR
 1. Branch from latest `main` (`feat/…`, `fix/…`, `chore/…`, `docs/…`).
 2. `dotnet build && dotnet test` (and web checks if `web/` changed) locally.

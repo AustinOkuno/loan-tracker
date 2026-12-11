@@ -198,3 +198,14 @@ this before each work session and appends to it after. Newest first within each 
   classes xUnit runs in parallel, so the 1M-record JSON flat-memory test reported 18 MB "growth" on a
   2-core CI runner once more tests existed. Fix: put such tests in a collection with
   `DisableParallelization = true` instead of loosening the threshold.
+
+## Coordination (parallel agents)
+- **Branches based on a commit that was later squash-merged have no common history with `main`.**
+  `git merge origin/main` then conflicts on every file. Use `git rebase --onto origin/main <old-base>`.
+- **Docs tables conflict on every merge** when each agent marks its own milestone. Union-resolving
+  produced duplicate rows; now only one session owns the table and a script keeps the most advanced row.
+- **Mocks drift from the real API.** The dashboard's MSW mock returned the original batch for a duplicate
+  upload while the API returns a new batch with `duplicateOfBatchId`; only the Playwright run against the
+  real stack caught it. Run the UI against the real API before merging frontend work.
+- **Sandbox restarts stop Docker.** Integration tests then all fail in < 1 s with no assertion output;
+  check `docker ps` before reading anything into a red integration run.
