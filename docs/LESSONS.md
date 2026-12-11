@@ -160,3 +160,7 @@ this before each work session and appends to it after. Newest first within each 
   real ingestion engine and requires zero missed defects, zero false alarms and identical coverage
   statuses. Any rule change in either side that the docs don't back up fails this test.
 - `CA1859` fires when a test declares a local as an interface but assigns a concrete type: use `var`.
+- **Process-wide memory assertions need isolation.** `GC.GetTotalMemory` counts allocations from test
+  classes xUnit runs in parallel, so the 1M-record JSON flat-memory test reported 18 MB "growth" on a
+  2-core CI runner once more tests existed. Fix: put such tests in a collection with
+  `DisableParallelization = true` instead of loosening the threshold.

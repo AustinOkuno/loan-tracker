@@ -12,6 +12,11 @@ using static LoanTracker.UnitTests.Ingestion.IngestionTestData;
 /// Large inputs are generated lazily by <see cref="GeneratedStream"/>, so the test itself never holds
 /// the file in memory and any growth would come from the parser. Throughput is logged, not asserted.
 /// </summary>
+/// <summary>
+/// Runs alone: the flat-memory assertion reads the process-wide heap, so tests allocating in parallel
+/// classes would be counted as growth (this made CI fail with 18 MB "growth" on a 2-core runner).
+/// </summary>
+[Collection(MemorySensitive.Name)]
 public class StreamingTests(ITestOutputHelper output)
 {
     [Fact]
@@ -173,4 +178,10 @@ public class StreamingTests(ITestOutputHelper output)
             base.Dispose(disposing);
         }
     }
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class MemorySensitive
+{
+    public const string Name = "memory-sensitive";
 }
