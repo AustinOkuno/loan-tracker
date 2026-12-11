@@ -27,6 +27,11 @@ internal static class ApiServiceCollectionExtensions
         services.Configure<CoverageReevaluationOptions>(builder.Configuration.GetSection(CoverageReevaluationOptions.SectionName));
         services.AddHostedService<CoverageReevaluationJob>();
 
+        // Singleton + hosted service, so tests (and future admin endpoints) can trigger a scan directly.
+        services.Configure<InboxOptions>(builder.Configuration.GetSection(InboxOptions.SectionName));
+        services.AddSingleton<InboxWatcherService>();
+        services.AddHostedService(sp => sp.GetRequiredService<InboxWatcherService>());
+
         if (builder.Environment.IsDevelopment())
         {
             services.AddCors(o => o.AddPolicy(DevCorsPolicy, p => p

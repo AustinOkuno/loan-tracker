@@ -1,0 +1,21 @@
+# Build context is the repo root; send only what the Dockerfiles copy.
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/TestResults/
+**/test-results/
+**/playwright-report/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+artifacts/
+bench-results/
+inbox/
+docs/
+e2e/
+tests/
+**/*.md
+.env

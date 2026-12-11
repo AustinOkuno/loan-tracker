@@ -30,10 +30,11 @@ flowchart LR
 | `LoanTracker.Domain` | Entities and the pure `CoverageEvaluator` (status + LPI stage rules) | none |
 | `LoanTracker.Ingestion` | Streaming CSV/JSON/XML parsers, lender profiles, mapping, validation | Domain |
 | `LoanTracker.Infrastructure` | EF Core `LoanTrackerDbContext`, migrations, bulk upsert, import service, queries | Domain, Ingestion |
-| `LoanTracker.Api` | Minimal API endpoints, OpenAPI, background re-evaluation job | all above |
+| `LoanTracker.Api` | Minimal API endpoints, OpenAPI, background re-evaluation job, inbox folder watcher | all above |
 | `tools/LoanTracker.DataGen` | Realistic lender files with injected, labeled defects | Domain, Ingestion |
 | `tools/LoanTracker.Bench` | End-to-end throughput and validation accuracy measurements | Ingestion, Infrastructure, DataGen |
 | `web/` | Vite + React + TypeScript dashboard | API contract (`docs/API.md`) |
+| `e2e/` | Playwright end-to-end tests against the running compose stack | web + API |
 
 ## Key decisions
 
@@ -56,6 +57,12 @@ flowchart LR
    content (including a hash of the policy set) is identical are skipped without writing, so the
    typical daily snapshot, mostly unchanged, costs little more than parsing it.
 6. **Testable time.** All "today" logic goes through `TimeProvider`, so tests pin the date.
+7. **Two ways in, one pipeline.** Files arrive by upload (`POST /api/imports`) or by an SFTP-style drop
+   into `<inbox>/<LENDERCODE>/`. `InboxWatcherService` polls (not `FileSystemWatcher`, which misses events
+   on bind mounts and network shares), waits until a file stops growing, imports it through the same
+   `ImportService`, and moves it to `processed/` or `failed/`. See `docs/DEPLOYMENT.md`.
+8. **Ship as containers.** `docker-compose.yml` runs PostgreSQL, the API (non-root, `/health` healthcheck)
+   and nginx serving the dashboard; CI builds it and runs the Playwright suite against it.
 
 ## Coverage rules (summary)
 

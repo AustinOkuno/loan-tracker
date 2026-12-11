@@ -504,7 +504,8 @@ function batch(
     rejectedRows,
     insertedLoans: Math.round(acceptedRows * 0.04),
     updatedLoans: Math.round(acceptedRows * 0.15),
-    unchangedLoans: acceptedRows - Math.round(acceptedRows * 0.04) - Math.round(acceptedRows * 0.15),
+    unchangedLoans:
+      acceptedRows - Math.round(acceptedRows * 0.04) - Math.round(acceptedRows * 0.15),
     durationMs,
     rowsPerSecond: durationMs > 0 ? Math.round(totalRows / (durationMs / 1000)) : 0,
     errorRate: totalRows > 0 ? rejectedRows / totalRows : 0,

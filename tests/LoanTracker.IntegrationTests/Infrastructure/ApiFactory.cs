@@ -28,6 +28,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public FakeLoanFileReader Reader { get; } = new();
 
+    /// <summary>Inbox root for <c>InboxWatcherService</c>. The background loop stays disabled; tests call <c>ScanAsync</c>.</summary>
+    public string InboxPath { get; } = Path.Combine(Path.GetTempPath(), $"loantracker-inbox-{Guid.NewGuid():N}");
+
     public DateOnly Today => DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
 
     public async Task InitializeAsync() => await _postgres.StartAsync();
@@ -36,9 +39,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await DisposeAsync();
         await _postgres.DisposeAsync();
+        if (Directory.Exists(InboxPath))
+        {
+            Directory.Delete(InboxPath, recursive: true);
+        }
     }
 
-    /// <summary>Empties all tables except lenders and rewinds the clock and the fake reader.</summary>
+    /// <summary>Empties all tables except lenders and the inbox, and rewinds the clock and the fake reader.</summary>
     public async Task ResetAsync()
     {
         await using var scope = Services.CreateAsyncScope();
@@ -47,6 +54,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             "TRUNCATE import_errors, insurance_policies, loans, import_batches RESTART IDENTITY CASCADE");
         _time.Current = new FakeTimeProvider(DefaultNow);
         Reader.Reset();
+
+        if (Directory.Exists(InboxPath))
+        {
+            Directory.Delete(InboxPath, recursive: true);
+        }
+
+        Directory.CreateDirectory(InboxPath);
+        // A scan of the empty inbox makes the watcher forget files it was tracking for the previous test.
+        await scope.ServiceProvider.GetRequiredService<LoanTracker.Api.Hosting.InboxWatcherService>().ScanAsync(CancellationToken.None);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -55,6 +71,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:LoanTracker", _postgres.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("CoverageReevaluation:Enabled", "false");
+        builder.UseSetting("Inbox:Enabled", "false");
+        builder.UseSetting("Inbox:Path", InboxPath);
 
         builder.ConfigureTestServices(services =>
         {

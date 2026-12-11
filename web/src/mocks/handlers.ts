@@ -153,10 +153,30 @@ export const handlers = [
       const original = importBatches.find(
         (b) => b.lenderCode === lender.code && b.status !== 'Failed',
       )!;
-      return HttpResponse.json<ImportBatch>(
-        { ...original, status: 'Duplicate', duplicateOfBatchId: original.id },
-        { status: 200 },
-      );
+      // Like the API: the re-send is its own batch with zero counts, pointing at the original.
+      const now = new Date().toISOString();
+      const duplicate: ImportBatch = {
+        ...original,
+        id: nextBatchId++,
+        fileName: file.name,
+        status: 'Duplicate',
+        receivedAt: now,
+        completedAt: now,
+        totalRows: 0,
+        acceptedRows: 0,
+        rejectedRows: 0,
+        insertedLoans: 0,
+        updatedLoans: 0,
+        durationMs: 0,
+        rowsPerSecond: 0,
+        errorRate: 0,
+        errorsByCode: {},
+        failureReason: null,
+        duplicateOfBatchId: original.id,
+      };
+      importBatches.push(duplicate);
+      importErrors.set(duplicate.id, []);
+      return HttpResponse.json(duplicate, { status: 200 });
     }
 
     const text = await file.text();

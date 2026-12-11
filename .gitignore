@@ -494,3 +494,4 @@ test-results/
 # Local artifacts
 artifacts/
 bench-results/*.tmp
+inbox/

@@ -12,7 +12,7 @@ in every PR that changes scope.
 | M2 | Persistence + API: EF Core/PostgreSQL schema, bulk upsert import, dashboard/loan/import endpoints, daily coverage re-evaluation job, Testcontainers tests | ✅ |
 | M3 | Data generator with labeled defects + benchmark harness (rows/sec, detection precision/recall) | ✅ |
 | M4 | React + TypeScript dashboard (summary, at-risk loans, loan detail, import upload + error report) | ✅ |
-| M5 | Docker Compose stack, Playwright e2e in CI, inbox-folder watcher, daily re-evaluation job | ⏳ |
+| M5 | Docker Compose stack, Playwright e2e in CI, inbox-folder watcher, daily re-evaluation job | ✅ |
 | M6 | README with screenshots and measured results, deployment, resume bullets | ⏳ |
 
 ## Week-by-week plan (for a student building this by hand, ~10–12 h/week)
