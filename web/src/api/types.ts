@@ -44,8 +44,12 @@ export interface ImportBatch {
   totalRows: number;
   acceptedRows: number;
   rejectedRows: number;
+  /** Accepted loans that did not exist yet. */
   insertedLoans: number;
+  /** Accepted loans that existed and whose data or coverage outcome changed. */
   updatedLoans: number;
+  /** Accepted loans identical to what was stored; left untouched. */
+  unchangedLoans: number;
   durationMs: number;
   /** totalRows / (durationMs / 1000); 0 when durationMs is 0. */
   rowsPerSecond: number;

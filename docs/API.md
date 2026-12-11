@@ -22,7 +22,11 @@ interface StatusCounts { compliant: number; expiringSoon: number; underinsured: 
 interface ImportBatch {
   id: number; lenderCode: string; lenderName: string; fileName: string; format: FileFormat; status: ImportStatus;
   receivedAt: string; completedAt: string | null;
-  totalRows: number; acceptedRows: number; rejectedRows: number; insertedLoans: number; updatedLoans: number;
+  totalRows: number; acceptedRows: number; rejectedRows: number;
+  insertedLoans: number;        // accepted loans that did not exist yet
+  updatedLoans: number;         // existing loans whose data, policy set or coverage outcome changed
+  unchangedLoans: number;       // existing loans identical to what was stored: not rewritten
+                                // (insertedLoans + updatedLoans + unchangedLoans = acceptedRows when not Failed)
   durationMs: number;
   rowsPerSecond: number;        // totalRows / (durationMs / 1000), 0 when durationMs is 0
   errorRate: number;            // rejectedRows / totalRows, 0..1
@@ -94,6 +98,12 @@ or an out-of-range `page`/`pageSize` is a `400` validation problem (same paging 
   The re-send is recorded as its own batch (so the history shows it) and `duplicateOfBatchId` points at the
   original batch; nothing is re-applied. A `Failed` batch does not count, so a failed file can be re-sent.
 - A file that cannot be parsed at all still returns `201` with `status: "Failed"` and `failureReason`.
+- A loan counts as `unchanged` when every stored field, its policy set and its coverage outcome (status,
+  LPI stage, reason, end/lapse dates) match; `coverageEvaluatedOn`, `updatedAt` and `lastImportBatchId`
+  then keep their values (so `lastImportBatchId` is the batch that last *changed* the loan). Reasons are
+  date-relative ("ends in 18 days"), so expiring and lapsed loans usually count as updated on a later day.
+- Loans are written in chunks, one transaction each, by parallel writers. A file that fails midway
+  (`Failed`) can leave some chunks applied; re-sending the corrected file converges to the same state.
 
 ### `GET /api/imports?page=&pageSize=`
 `Paged<ImportBatch>`, newest first.

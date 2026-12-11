@@ -13,6 +13,43 @@ this before each work session and appends to it after. Newest first within each 
   `git ls-remote origin`.
 
 ## .NET
+- **Import performance, before → after (M3 bench, 100k rows, 4 cores, details in `docs/BENCHMARKS.md`).**
+  First import CSV ~9.6k → 26.0k rows/s; an unchanged re-import ~9.2k → 71.9k rows/s.
+  What helped, in order of effect: (1) *overlapping parse and write* with a bounded `Channel` and
+  **3 writer connections** (PostgreSQL does per-row index/FK work in one backend; extra backends scale it
+  until cores run out: 1→2→3 writers ≈ 9.5k→15k→21k, a 4th gave nothing); (2) *not rewriting unchanged
+  loans* (`ON CONFLICT … DO UPDATE … WHERE (row) IS DISTINCT FROM (excluded)` plus a read-only
+  `DELETE FROM stage USING loans` pre-filter, because ON CONFLICT **locks every conflicting row even when
+  the WHERE skips it**, dirtying every heap page); (3) a `policy_set_hash` on loans so unchanged policy
+  sets need no read; (4) dropping the FK on the provenance column `last_import_batch_id` (~12%).
+  What did not help: `synchronous_commit = off` (only ~20 commits per 100k rows), a larger GIN pending
+  list, 20k-row chunks (writers idle at the tail), swapping the loan-number trigram GIN for a btree
+  (within noise once parallel; kept for 1-2 char prefix search). Biggest remaining cost: **per-row FK
+  checks** (`insurance_policies.loan_id` alone ≈ 2.4 s → 0.5 s of policy COPY when dropped) — kept on
+  purpose for integrity. JSON/XML first imports reach ~22-23k (more policies per loan). Follow-up:
+  the daily re-evaluation job (EF tracked pages) is now the slowest per-loan path at ~10-12k loans/s; a
+  set-based rewrite would follow the same stage + `IS DISTINCT FROM` pattern. Measure one change at a time with ≥2 warm runs: the shared sandbox varies ±10-15%.
+- **A trace beats guessing.** Temporary `Stopwatch` sums per phase (stage COPY / upsert / policy COPY /
+  commit / producer wait) showed the producer waited 70% of the time on one writer, which made "add
+  writers" obvious; `log_min_duration_statement` in the container showed per-statement costs.
+- **Parallel writers need a failure story.** The first writer that fails completes the channel with its
+  exception (`TryComplete(ex)` returns true only once), so the producer's `WriteAsync` throws
+  `ChannelClosedException` and other writers stop; report that first exception (others rethrow it or a
+  wrapper). A regression test feeds an over-long value into chunk 1 of 8 and asserts the request returns
+  instead of hanging. Chunks committed by other writers stay applied; counters must sum only them.
+- **Date-relative text defeats change detection.** Coverage reasons say "ends in 18 days", so expiring
+  and lapsed loans differ every day; that is correct (the daily job rewrites them too) but means "next
+  day, same file" is ~85% unchanged, not 100%. The bench's "unchanged" scenario uses the same as-of date.
+- **Sync `XmlReader` on local streams is ~1.35x faster** than async (`XNode.ReadFrom` vs `ReadFromAsync`),
+  confirmed by the bench (~90k → ~123k rows/s). The parser picks sync for `FileStream`/`MemoryStream` and
+  the importer spools other streams (uploads) to a temp file; a non-seekable test stream that throws on
+  sync `Read` keeps the async path honest.
+- **`dotnet ef migrations remove` connects to the database** to check whether it was applied; use
+  `--force` when no database is running. EF cannot model expression indexes: create them with
+  `migrationBuilder.Sql` (and drop them in `Down`); `has-pending-model-changes` stays clean.
+- **Unnamed (non-prepared) Npgsql statements are planned with their parameter values**, so
+  `upper(loan_number) LIKE @p` can use a `text_pattern_ops` btree range scan; verified with `EXPLAIN`
+  of a `PREPARE`d statement as well (custom plan).
 - **`FakeTimeProvider` only moves forward** (`SetUtcNow` to an earlier time throws). A shared
   `WebApplicationFactory` that resets the clock per test must swap in a new fake behind a delegating
   `TimeProvider` (`SwitchableTimeProvider` in the integration tests) instead of rewinding.
@@ -69,6 +106,8 @@ this before each work session and appends to it after. Newest first within each 
   Commit as soon as something builds.
 
 ## Process
+- **Another agent shares the machine (Docker, Playwright).** Benchmarks taken while it runs are noisy;
+  report medians of several runs and re-run A/B comparisons back to back before believing a <15% delta.
 - **A previous agent session was cut off before committing** and the next one had to reconstruct state
   from an uncommitted worktree. Commit a `wip:` checkpoint as soon as something builds, and squash later.
 - **Agents get cut off mid-task.** M1 was resumed from an uncommitted worktree after a usage limit.
@@ -121,3 +160,7 @@ this before each work session and appends to it after. Newest first within each 
   real ingestion engine and requires zero missed defects, zero false alarms and identical coverage
   statuses. Any rule change in either side that the docs don't back up fails this test.
 - `CA1859` fires when a test declares a local as an interface but assigns a concrete type: use `var`.
+- **Process-wide memory assertions need isolation.** `GC.GetTotalMemory` counts allocations from test
+  classes xUnit runs in parallel, so the 1M-record JSON flat-memory test reported 18 MB "growth" on a
+  2-core CI runner once more tests existed. Fix: put such tests in a collection with
+  `DisableParallelization = true` instead of loosening the threshold.

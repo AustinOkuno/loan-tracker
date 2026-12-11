@@ -6,10 +6,17 @@ using LoanTracker.Ingestion.Abstractions;
 using Npgsql;
 using NpgsqlTypes;
 
+/// <summary>A loan ready to be written, with the fingerprint of its policy set.</summary>
+internal readonly record struct StagedLoan(Loan Loan, long PolicySetHash);
+
+/// <summary>How one chunk was applied. Unchanged loans were left untouched (no row version written).</summary>
+internal readonly record struct ChunkOutcome(int Inserted, int Updated, int Unchanged);
+
 /// <summary>
 /// Writes accepted loans, their policies and rejected-row errors with PostgreSQL binary COPY.
 /// Loans go through a session-local staging table so one set-based
-/// <c>INSERT … ON CONFLICT DO UPDATE</c> can upsert a whole chunk and report which rows were new.
+/// <c>INSERT … ON CONFLICT DO UPDATE … WHERE … IS DISTINCT FROM …</c> can upsert a whole chunk, skip
+/// loans whose content is identical to what is stored, and report which rows were new or changed.
 /// </summary>
 internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId, long batchId, DateTimeOffset now)
 {
@@ -18,7 +25,14 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
     private const string LoanColumns =
         "loan_number, borrower_name, property_street, property_city, property_state, property_zip, loan_type, " +
         "original_balance, principal_balance, origination_date, maturity_date, flood_zone, coverage_status, " +
-        "lpi_stage, coverage_reason, coverage_evaluated_on, coverage_ends_on, lapsed_since";
+        "lpi_stage, coverage_reason, coverage_evaluated_on, coverage_ends_on, lapsed_since, policy_set_hash";
+
+    // Everything a file determines, plus the coverage outcome. Deliberately not coverage_evaluated_on:
+    // like the daily re-evaluation, an identical outcome on a later day is not a change.
+    private const string ComparedColumns =
+        "borrower_name, property_street, property_city, property_state, property_zip, loan_type, " +
+        "original_balance, principal_balance, origination_date, maturity_date, flood_zone, coverage_status, " +
+        "lpi_stage, coverage_reason, coverage_ends_on, lapsed_since, policy_set_hash";
 
     // ON COMMIT DELETE ROWS empties the stage at the end of every chunk transaction; the table itself
     // lives for the session (and is dropped when the pooled connection is reset).
@@ -41,12 +55,14 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
             coverage_reason varchar({ColumnLengths.CoverageReason}),
             coverage_evaluated_on date NOT NULL,
             coverage_ends_on date,
-            lapsed_since date
+            lapsed_since date,
+            policy_set_hash bigint NOT NULL
         ) ON COMMIT DELETE ROWS
         """;
 
     // xmax is 0 on a freshly inserted row version and non-zero on one produced by the DO UPDATE branch,
-    // which lets a single statement report inserted vs updated without a pre-read.
+    // which lets a single statement report inserted vs updated without a pre-read. Rows the WHERE clause
+    // skips (identical content) are not returned at all: no new row version, no index maintenance.
     private static readonly string UpsertSql = $"""
         INSERT INTO loans AS l (lender_id, {LoanColumns}, last_import_batch_id, created_at, updated_at)
         SELECT @lender_id, {LoanColumns}, @batch_id, @now, @now FROM {StageTable}
@@ -68,9 +84,19 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
             coverage_evaluated_on = EXCLUDED.coverage_evaluated_on,
             coverage_ends_on = EXCLUDED.coverage_ends_on,
             lapsed_since = EXCLUDED.lapsed_since,
+            policy_set_hash = EXCLUDED.policy_set_hash,
             last_import_batch_id = EXCLUDED.last_import_batch_id,
             updated_at = EXCLUDED.updated_at
+        WHERE (l.{ComparedColumns.Replace(", ", ", l.", StringComparison.Ordinal)})
+            IS DISTINCT FROM (EXCLUDED.{ComparedColumns.Replace(", ", ", EXCLUDED.", StringComparison.Ordinal)})
         RETURNING l.id, l.loan_number, (l.xmax = 0) AS inserted
+        """;
+
+    private static readonly string RemoveUnchangedSql = $"""
+        DELETE FROM {StageTable} AS s USING loans AS l
+        WHERE l.lender_id = @lender_id AND l.loan_number = s.loan_number
+          AND (l.{ComparedColumns.Replace(", ", ", l.", StringComparison.Ordinal)})
+              IS NOT DISTINCT FROM (s.{ComparedColumns.Replace(", ", ", s.", StringComparison.Ordinal)})
         """;
 
     public async Task PrepareAsync(CancellationToken cancellationToken)
@@ -80,28 +106,30 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
     }
 
     /// <summary>
-    /// Persists one chunk atomically: upserts the loans, replaces their policies and stores the errors.
+    /// Persists one chunk atomically: upserts the loans, replaces the policies of new and changed loans
+    /// and stores the errors. Loans whose stored content is identical are left untouched.
     /// </summary>
-    /// <param name="loans">Transient loans (coverage already applied) with their policies, unique by loan number.</param>
-    public async Task<(int Inserted, int Updated)> WriteChunkAsync(
-        IReadOnlyList<Loan> loans,
+    /// <param name="loans">Transient loans (coverage applied) with their policies, unique by loan number.</param>
+    public async Task<ChunkOutcome> WriteChunkAsync(
+        IReadOnlyList<StagedLoan> loans,
         IReadOnlyList<RecordError> errors,
         CancellationToken cancellationToken)
     {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        var inserted = 0;
-        var updated = 0;
+        var outcome = new ChunkOutcome(0, 0, 0);
         if (loans.Count > 0)
         {
             await CopyLoansToStageAsync(loans, cancellationToken).ConfigureAwait(false);
-            var ids = await UpsertFromStageAsync(loans, cancellationToken).ConfigureAwait(false);
+            var identical = await RemoveUnchangedFromStageAsync(cancellationToken).ConfigureAwait(false);
+            var written = identical == loans.Count
+                ? []
+                : await UpsertFromStageAsync(loans, cancellationToken).ConfigureAwait(false);
 
-            var updatedIds = ids.Where(x => !x.Inserted).Select(x => x.Id).ToArray();
-            inserted = ids.Count - updatedIds.Length;
-            updated = updatedIds.Length;
+            var updatedIds = written.Where(x => !x.Inserted).Select(x => x.Loan.Id).ToArray();
+            outcome = new ChunkOutcome(written.Count - updatedIds.Length, updatedIds.Length, loans.Count - written.Count);
 
-            // A file is a snapshot: an updated loan's policy set is replaced by the file's set.
+            // A file is a snapshot: a changed loan's policy set is replaced by the file's set.
             if (updatedIds.Length > 0)
             {
                 await using var delete = new NpgsqlCommand("DELETE FROM insurance_policies WHERE loan_id = ANY(@ids)", connection);
@@ -109,7 +137,10 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
                 await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            await CopyPoliciesAsync(loans, cancellationToken).ConfigureAwait(false);
+            if (written.Count > 0)
+            {
+                await CopyPoliciesAsync(written.Select(x => x.Loan), cancellationToken).ConfigureAwait(false);
+            }
         }
 
         if (errors.Count > 0)
@@ -118,16 +149,16 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return (inserted, updated);
+        return outcome;
     }
 
-    private async Task CopyLoansToStageAsync(IReadOnlyList<Loan> loans, CancellationToken ct)
+    private async Task CopyLoansToStageAsync(IReadOnlyList<StagedLoan> loans, CancellationToken ct)
     {
         await using var copy = await connection
             .BeginBinaryImportAsync($"COPY {StageTable} ({LoanColumns}) FROM STDIN (FORMAT BINARY)", ct)
             .ConfigureAwait(false);
 
-        foreach (var loan in loans)
+        foreach (var (loan, policySetHash) in loans)
         {
             await copy.StartRowAsync(ct).ConfigureAwait(false);
             await copy.WriteAsync(loan.LoanNumber, NpgsqlDbType.Varchar, ct).ConfigureAwait(false);
@@ -148,15 +179,33 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
             await copy.WriteAsync(loan.CoverageEvaluatedOn, NpgsqlDbType.Date, ct).ConfigureAwait(false);
             await WriteNullableAsync(copy, loan.CoverageEndsOn, NpgsqlDbType.Date, ct).ConfigureAwait(false);
             await WriteNullableAsync(copy, loan.LapsedSince, NpgsqlDbType.Date, ct).ConfigureAwait(false);
+            await copy.WriteAsync(policySetHash, NpgsqlDbType.Bigint, ct).ConfigureAwait(false);
         }
 
         await copy.CompleteAsync(ct).ConfigureAwait(false);
     }
 
-    private async Task<List<(long Id, bool Inserted)>> UpsertFromStageAsync(IReadOnlyList<Loan> loans, CancellationToken ct)
+    /// <summary>
+    /// Drops staged loans identical to the stored row with a read-only join, before the upsert. The
+    /// upsert's own WHERE would skip them too, but ON CONFLICT locks every conflicting row first, which
+    /// writes to each heap page; this keeps an unchanged re-import (nearly) write-free.
+    /// </summary>
+    private async Task<int> RemoveUnchangedFromStageAsync(CancellationToken ct)
     {
-        var byNumber = loans.ToDictionary(l => l.LoanNumber, StringComparer.Ordinal);
-        var result = new List<(long Id, bool Inserted)>(loans.Count);
+        await using var command = new NpgsqlCommand(RemoveUnchangedSql, connection);
+        command.Parameters.Add(new NpgsqlParameter<int>("lender_id", lenderId));
+        return await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task<List<(Loan Loan, bool Inserted)>> UpsertFromStageAsync(IReadOnlyList<StagedLoan> loans, CancellationToken ct)
+    {
+        var byNumber = new Dictionary<string, Loan>(loans.Count, StringComparer.Ordinal);
+        foreach (var staged in loans)
+        {
+            byNumber.Add(staged.Loan.LoanNumber, staged.Loan);
+        }
+
+        var result = new List<(Loan Loan, bool Inserted)>(loans.Count);
 
         await using var upsert = new NpgsqlCommand(UpsertSql, connection);
         upsert.Parameters.Add(new NpgsqlParameter<int>("lender_id", lenderId));
@@ -166,15 +215,15 @@ internal sealed class BulkImportWriter(NpgsqlConnection connection, int lenderId
         await using var reader = await upsert.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            var id = reader.GetInt64(0);
-            byNumber[reader.GetString(1)].Id = id;
-            result.Add((id, reader.GetBoolean(2)));
+            var loan = byNumber[reader.GetString(1)];
+            loan.Id = reader.GetInt64(0);
+            result.Add((loan, reader.GetBoolean(2)));
         }
 
         return result;
     }
 
-    private async Task CopyPoliciesAsync(IReadOnlyList<Loan> loans, CancellationToken ct)
+    private async Task CopyPoliciesAsync(IEnumerable<Loan> loans, CancellationToken ct)
     {
         await using var copy = await connection.BeginBinaryImportAsync(
             "COPY insurance_policies (loan_id, coverage_type, carrier, policy_number, coverage_amount, " +

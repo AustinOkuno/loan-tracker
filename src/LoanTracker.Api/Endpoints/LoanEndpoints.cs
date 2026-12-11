@@ -66,9 +66,12 @@ internal static class LoanEndpoints
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = EscapeLike(search.Trim());
+            // Matches the expression index ix_loans_loan_number_upper (see LoanConfiguration).
+            var loanNumberPrefix = term.ToUpperInvariant() + "%";
+            var nameContains = "%" + term + "%";
             query = query.Where(l =>
-                EF.Functions.ILike(l.LoanNumber, term + "%", "\\") ||
-                EF.Functions.ILike(l.BorrowerName, "%" + term + "%", "\\"));
+                EF.Functions.Like(l.LoanNumber.ToUpper(), loanNumberPrefix, "\\") ||
+                EF.Functions.ILike(l.BorrowerName, nameContains, "\\"));
         }
 
         var total = await query.CountAsync(cancellationToken);

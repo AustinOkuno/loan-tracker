@@ -49,6 +49,7 @@ internal static class ImportBatchProjection
         b.RejectedRows,
         b.InsertedLoans,
         b.UpdatedLoans,
+        b.UnchangedLoans,
         b.DurationMs,
         RowsPerSecond: b.DurationMs == 0 ? 0 : Math.Round(b.TotalRows / (b.DurationMs / 1000d), 1),
         ErrorRate: b.TotalRows == 0 ? 0 : Math.Round((double)b.RejectedRows / b.TotalRows, 4),

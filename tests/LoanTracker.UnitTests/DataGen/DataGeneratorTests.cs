@@ -52,6 +52,36 @@ public class DataGeneratorTests
         Assert.NotEqual(Run(lender, Options(500, seed: 1)).Data, Run(lender, Options(500, seed: 2)).Data);
     }
 
+    [Theory]
+    [InlineData("ACB")]
+    [InlineData("HCFCU")]
+    [InlineData("GCS")]
+    public void ChangeRate_LowersThePrincipalOfAboutThatShareOfLoans_AndNothingElse(string lender)
+    {
+        var dialect = LenderDialect.For(lender);
+        var baseRows = DataGenerator.Generate(dialect, Options(4_000)).ToList();
+        var nextRows = DataGenerator.Generate(dialect, Options(4_000) with { ChangeRate = 0.05 }).ToList();
+
+        var changed = 0;
+        foreach (var (before, after) in baseRows.Zip(nextRows))
+        {
+            Assert.Equal(before.Loan.Loan.LoanNumber, after.Loan.Loan.LoanNumber);
+            Assert.Equal(before.Loan.Loan.OriginalBalance, after.Loan.Loan.OriginalBalance);
+            Assert.Equal(
+                before.Loan.Loan.Policies.Select(p => (p.PolicyNumber, p.CoverageAmount, p.ExpirationDate)),
+                after.Loan.Loan.Policies.Select(p => (p.PolicyNumber, p.CoverageAmount, p.ExpirationDate)));
+            Assert.Equal(before.Defect?.Code, after.Defect?.Code);
+
+            if (after.Loan.Loan.PrincipalBalance != before.Loan.Loan.PrincipalBalance)
+            {
+                changed++;
+                Assert.Equal(decimal.Round(before.Loan.Loan.PrincipalBalance * 0.995m, 2), after.Loan.Loan.PrincipalBalance);
+            }
+        }
+
+        Assert.InRange(changed, 120, 280); // ~5% of 4,000
+    }
+
     [Fact]
     public void ErrorRate_DoesNotChangeTheUnderlyingLoans()
     {

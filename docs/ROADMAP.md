@@ -10,7 +10,7 @@ in every PR that changes scope.
 | M0 | Scaffold: solution, domain model, coverage rules + tests, ingestion contracts, CI, docs | ✅ |
 | M1 | Ingestion engine: CSV/JSON/XML streaming parsers, lender profiles, mapping, validation | ✅ |
 | M2 | Persistence + API: EF Core/PostgreSQL schema, bulk upsert import, dashboard/loan/import endpoints, daily coverage re-evaluation job, Testcontainers tests | ✅ |
-| M3 | Data generator with labeled defects + benchmark harness (rows/sec, detection precision/recall) | 🚧 generator done (`tools/LoanTracker.DataGen`); bench pending |
+| M3 | Data generator with labeled defects + benchmark harness (rows/sec, detection precision/recall) | ✅ |
 | M4 | React + TypeScript dashboard (summary, at-risk loans, loan detail, import upload + error report) | ✅ |
 | M5 | Docker Compose stack, Playwright e2e in CI, inbox-folder watcher, daily re-evaluation job | ⏳ |
 | M6 | README with screenshots and measured results, deployment, resume bullets | ⏳ |

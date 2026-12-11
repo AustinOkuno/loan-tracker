@@ -22,8 +22,14 @@ public class ImportBatch
     public int TotalRows { get; set; }
     public int AcceptedRows { get; set; }
     public int RejectedRows { get; set; }
+    /// <summary>Accepted loans that did not exist yet.</summary>
     public int InsertedLoans { get; set; }
+
+    /// <summary>Accepted loans that existed and whose data (or coverage outcome) changed.</summary>
     public int UpdatedLoans { get; set; }
+
+    /// <summary>Accepted loans identical to what was stored; left untouched.</summary>
+    public int UnchangedLoans { get; set; }
 
     /// <summary>Wall-clock processing time (parse + validate + persist).</summary>
     public long DurationMs { get; set; }
