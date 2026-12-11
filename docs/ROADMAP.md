@@ -42,4 +42,4 @@ in every PR that changes scope.
 6. Writer count and chunk size as settings; publish images to GHCR on `main`; buildx layer caching in CI.
 7. A fourth lender with a fixed-width file to prove the profile model extends (needs a fixed-width parser).
 8. Loans page: keep the search box in sync on browser back/forward.
-9. Public demo deployment (single VM / home lab per docs/DEPLOYMENT.md) with a seeded read-only dataset.
+9. ~~Public demo deployment~~ Done as a static GitHub Pages demo (in-browser mock API). Still open: a hosted full-stack demo (API + PostgreSQL) with a seeded read-only dataset.

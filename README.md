@@ -4,6 +4,7 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
 ![React 19 + TypeScript](https://img.shields.io/badge/React_19-TypeScript-3178C6)
+[![Live demo](https://img.shields.io/badge/live_demo-open-2ea44f)](https://austinokuno.github.io/loan-tracker/)
 
 A collateral insurance tracking service of the kind a **lender-placed insurance (LPI)** servicer runs.
 Banks send loan portfolio files in different formats (CSV, JSON, XML). The service validates and maps
@@ -12,6 +13,11 @@ flood insurance**, moves them through the LPI notice workflow (first notice → 
 force-placement), and shows it all on a React dashboard.
 
 All banks, borrowers and carriers in this repo are fictional; data is generated.
+
+**[Try the live demo](https://austinokuno.github.io/loan-tracker/)**: a static build of the dashboard with a
+generated 6,400-loan portfolio. API calls are answered in the browser by the same mock handlers the
+frontend tests use, and the three sample lender files on the Imports page return the exact results the
+real .NET API produces for them. Run the full stack locally with Docker (below).
 
 ![Dashboard](docs/screenshots/dashboard.png)
 

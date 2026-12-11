@@ -16,7 +16,11 @@ import type {
   StatusCounts,
 } from '../api/types';
 
-export const AS_OF = '2026-12-07';
+/** Unit tests pin the date; the live demo uses today so dates and countdowns look current. */
+const PINNED = import.meta.env.MODE === 'test';
+export const AS_OF = PINNED ? '2026-12-07' : new Date().toISOString().slice(0, 10);
+/** Tests use a small portfolio; the demo uses one large enough for the charts to look real. */
+const SCALE = PINNED ? 1 : 40;
 
 export const lenders: Lender[] = [
   { code: 'ACB', name: 'Alamo Community Bank', format: 'Csv', loanCount: 0 },
@@ -251,15 +255,27 @@ function stageFor(status: CoverageStatus, maxDaysLapsed: number): LpiStage {
 
 // --- generation ----------------------------------------------------------------------------------
 type Scenario = 'ok' | 'renewed' | 'expiring' | 'under' | 'lapsed' | 'cancelled' | 'missing';
-const SCENARIOS: [Scenario, number][] = [
-  ['ok', 62],
-  ['renewed', 4],
-  ['expiring', 9],
-  ['under', 5],
-  ['lapsed', 12],
-  ['cancelled', 3],
-  ['missing', 5],
-];
+// Tests get plenty of every status in a small portfolio; the demo mirrors the generator's realistic
+// mix (about 1 loan in 5 needing attention, as in docs/BENCHMARKS.md runs).
+const SCENARIOS: [Scenario, number][] = PINNED
+  ? [
+      ['ok', 62],
+      ['renewed', 4],
+      ['expiring', 9],
+      ['under', 5],
+      ['lapsed', 12],
+      ['cancelled', 3],
+      ['missing', 5],
+    ]
+  : [
+      ['ok', 70],
+      ['renewed', 9],
+      ['expiring', 6],
+      ['under', 3],
+      ['lapsed', 7],
+      ['cancelled', 2],
+      ['missing', 3],
+    ];
 function pickScenario(): Scenario {
   let roll = int(1, 100);
   for (const [s, weight] of SCENARIOS) {
@@ -321,16 +337,31 @@ function makePolicy(type: CoverageType, scenario: Scenario, principal: number): 
   }
 }
 
+/** The batch that last touched a lender's loans: the newest file per lender (see demoBatches). */
+function lastImport(code: string): { updatedAt: string; lastImportBatchId: number } {
+  if (PINNED) {
+    return {
+      updatedAt: '2026-12-07T06:02:14Z',
+      lastImportBatchId: code === 'ACB' ? 11 : code === 'HCFCU' ? 10 : 9,
+    };
+  }
+  const index = lenders.findIndex((l) => l.code === code);
+  return {
+    updatedAt: `${fromDay(TODAY - index)}T06:0${index}:14Z`,
+    lastImportBatchId: 10 + index,
+  };
+}
+
 function makeLoans(): LoanDetail[] {
   const plan: [Lender, number, CityInfo[], (i: number) => string][] = [
-    [lenders[0]!, 64, ACB_CITIES, (i) => `ACB-${String(i).padStart(7, '0')}`],
+    [lenders[0]!, 64 * SCALE, ACB_CITIES, (i) => `ACB-${String(i).padStart(7, '0')}`],
     [
       lenders[1]!,
-      52,
+      52 * SCALE,
       HCFCU_CITIES,
       (i) => `HC-${2016 + (i % 9)}-${String(100 + i * 7).padStart(6, '0')}`,
     ],
-    [lenders[2]!, 44, GCS_CITIES, (i) => `GCS-${1_000_000 + i}`],
+    [lenders[2]!, 44 * SCALE, GCS_CITIES, (i) => `GCS-${1_000_000 + i}`],
   ];
   const loans: LoanDetail[] = [];
   let id = 1;
@@ -390,8 +421,7 @@ function makeLoans(): LoanDetail[] {
         daysUntilExpiration: soonest?.daysUntilExpiration ?? null,
         lapsedSince: maxLapsed >= 0 ? fromDay(TODAY - maxLapsed) : null,
         daysLapsed: maxLapsed >= 0 ? maxLapsed : null,
-        updatedAt: '2026-12-07T06:02:14Z',
-        lastImportBatchId: lender.code === 'ACB' ? 11 : lender.code === 'HCFCU' ? 10 : 9,
+        ...lastImport(lender.code),
         policies,
         findings,
       });
@@ -516,7 +546,7 @@ function batch(
   };
 }
 
-export const importBatches: ImportBatch[] = [
+const PINNED_BATCHES: ImportBatch[] = [
   batch(11, 0, 'ACB_portfolio_20261207.csv', '2026-12-07T06:00:03Z', 50_000, 1_840, {
     INVALID_DATE: 61,
     INVALID_ZIP: 38,
@@ -570,6 +600,56 @@ export const importBatches: ImportBatch[] = [
     DATE_ORDER: 2,
   }),
 ];
+
+/** Weekly snapshots per lender, newest on AS_OF, with row counts that match the demo portfolio. */
+function demoBatches(): ImportBatch[] {
+  const files: [number, (d: string) => string, number, number][] = [
+    // [lender index, file name, days before AS_OF, hour offset in seconds]
+    [0, (d) => `ACB_portfolio_${d.replaceAll('-', '')}.csv`, 0, 3],
+    [1, (d) => `HCFCU_loans_${d}.json`, 1, 11],
+    [2, (d) => `GCS_PORTFOLIO_${d.replaceAll('-', '')}.xml`, 2, 100],
+  ];
+  const errorMixes: Record<string, number>[] = [
+    { INVALID_DATE: 31, INVALID_ZIP: 19, REQUIRED: 12, DUPLICATE_LOAN: 5, INVALID_AMOUNT: 8 },
+    { POLICY_INCOMPLETE: 14, DATE_ORDER: 6, UNKNOWN_CODE: 9, BALANCE_EXCEEDS_ORIGINAL: 3 },
+    { INVALID_STATE: 4, FUTURE_DATE: 3, TOO_LONG: 2, NON_POSITIVE_AMOUNT: 5 },
+    {},
+  ];
+  const result: ImportBatch[] = [];
+  let id = 1;
+  for (let week = 3; week >= 0; week--) {
+    for (const [lenderIndex, name, daysBack, seconds] of files) {
+      const lender = lenders[lenderIndex]!;
+      const day = fromDay(TODAY - daysBack - week * 7);
+      const errors = errorMixes[(lenderIndex + week) % errorMixes.length]!;
+      const rejected = Object.values(errors).reduce((a, b) => a + b, 0);
+      // The portfolio grows a little each week; the newest file matches the loans on screen.
+      const rows = Math.round(lender.loanCount * (1 - week * 0.004)) + rejected;
+      const failed = week === 2 && lenderIndex === 2;
+      result.push(
+        batch(
+          id++,
+          lenderIndex,
+          name(day),
+          `${day}T06:0${lenderIndex}:${String(seconds % 60).padStart(2, '0')}Z`,
+          failed ? 0 : rows,
+          failed ? 40 : Math.round(rows / (lender.format === 'Csv' ? 24 : 21)),
+          failed ? {} : errors,
+          failed
+            ? {
+                status: 'Failed',
+                failureReason:
+                  'XML is not well-formed: unexpected end of file at line 18342, position 7',
+              }
+            : {},
+        ),
+      );
+    }
+  }
+  return result;
+}
+
+export const importBatches: ImportBatch[] = PINNED ? PINNED_BATCHES : demoBatches();
 
 function makeErrors(b: ImportBatch): ImportError[] {
   const errors: ImportError[] = [];

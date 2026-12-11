@@ -6,6 +6,7 @@ import type {
   LoanSummary,
   ProblemDetails,
 } from '../api/types';
+import sampleResults from '../demo/sampleResults.json';
 import { buildSummary, importBatches, importErrors, lenders, loans, toSummary } from './fixtures';
 
 const EXTENSIONS = { Csv: '.csv', Json: '.json', Xml: '.xml' } as const;
@@ -49,6 +50,49 @@ function compareBy(key: SortKey, desc: boolean) {
 }
 
 let nextBatchId = Math.max(...importBatches.map((b) => b.id)) + 1;
+
+interface SampleResult {
+  lenderCode: string;
+  batch: Pick<
+    ImportBatch,
+    | 'totalRows'
+    | 'acceptedRows'
+    | 'rejectedRows'
+    | 'insertedLoans'
+    | 'updatedLoans'
+    | 'unchangedLoans'
+    | 'errorsByCode'
+  > & { status: string };
+  errors: ImportError[];
+}
+
+/** Like the API: a re-send is its own batch with zero counts, pointing at the original. */
+function recordDuplicate(original: ImportBatch, fileName: string): ImportBatch {
+  const now = new Date().toISOString();
+  const duplicate: ImportBatch = {
+    ...original,
+    id: nextBatchId++,
+    fileName,
+    status: 'Duplicate',
+    receivedAt: now,
+    completedAt: now,
+    totalRows: 0,
+    acceptedRows: 0,
+    rejectedRows: 0,
+    insertedLoans: 0,
+    updatedLoans: 0,
+    unchangedLoans: 0,
+    durationMs: 0,
+    rowsPerSecond: 0,
+    errorRate: 0,
+    errorsByCode: {},
+    failureReason: null,
+    duplicateOfBatchId: original.id,
+  };
+  importBatches.push(duplicate);
+  importErrors.set(duplicate.id, []);
+  return duplicate;
+}
 
 export const handlers = [
   http.get('*/health', () => HttpResponse.json({ status: 'ok', database: 'ok' })),
@@ -153,30 +197,42 @@ export const handlers = [
       const original = importBatches.find(
         (b) => b.lenderCode === lender.code && b.status !== 'Failed',
       )!;
-      // Like the API: the re-send is its own batch with zero counts, pointing at the original.
-      const now = new Date().toISOString();
-      const duplicate: ImportBatch = {
-        ...original,
+      return HttpResponse.json(recordDuplicate(original, file.name), { status: 200 });
+    }
+
+    // The repo's golden sample files return what the real .NET engine reported for them.
+    const sample = (sampleResults as Record<string, SampleResult | undefined>)[file.name];
+    if (sample?.lenderCode === lender.code) {
+      const previous = importBatches.find(
+        (b) => b.fileName === file.name && b.status !== 'Duplicate',
+      );
+      if (previous) return HttpResponse.json(recordDuplicate(previous, file.name), { status: 200 });
+      // Roughly the real engine's per-row cost; a 12-row file is dominated by fixed overhead.
+      const durationMs = 4 + Math.ceil(sample.batch.totalRows / 24);
+      const now = new Date();
+      const created: ImportBatch = {
         id: nextBatchId++,
+        lenderCode: lender.code,
+        lenderName: lender.name,
         fileName: file.name,
-        status: 'Duplicate',
-        receivedAt: now,
-        completedAt: now,
-        totalRows: 0,
-        acceptedRows: 0,
-        rejectedRows: 0,
-        insertedLoans: 0,
-        updatedLoans: 0,
-        durationMs: 0,
-        rowsPerSecond: 0,
-        errorRate: 0,
-        errorsByCode: {},
+        format: lender.format,
+        ...sample.batch,
+        status: sample.batch.status as ImportBatch['status'],
+        receivedAt: new Date(now.getTime() - durationMs).toISOString(),
+        completedAt: now.toISOString(),
+        durationMs,
+        rowsPerSecond: Math.round(sample.batch.totalRows / (durationMs / 1000)),
+        errorRate:
+          sample.batch.totalRows > 0 ? sample.batch.rejectedRows / sample.batch.totalRows : 0,
         failureReason: null,
-        duplicateOfBatchId: original.id,
+        duplicateOfBatchId: null,
       };
-      importBatches.push(duplicate);
-      importErrors.set(duplicate.id, []);
-      return HttpResponse.json(duplicate, { status: 200 });
+      importBatches.push(created);
+      importErrors.set(created.id, sample.errors);
+      return HttpResponse.json(created, {
+        status: 201,
+        headers: { Location: `/api/imports/${created.id}` },
+      });
     }
 
     const text = await file.text();

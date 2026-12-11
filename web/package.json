@@ -14,7 +14,9 @@
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:demo": "tsc -b && vite build --mode demo && cp -r ../samples dist/samples && cp dist/index.html dist/404.html",
+    "preview:demo": "vite preview --mode demo"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",

@@ -14,7 +14,10 @@ async function enableMocks() {
   }
 }
 
-const router = createBrowserRouter(routes);
+// BASE_URL is '/' normally and the sub-path (e.g. /loan-tracker/) for the GitHub Pages demo.
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
+});
 const queryClient = createQueryClient();
 
 const container = document.getElementById('root');

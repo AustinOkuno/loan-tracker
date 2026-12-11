@@ -63,8 +63,19 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+/** True in the static live-demo build, which answers API calls in the browser. */
+export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
+
+async function send(url: string, init: RequestInit): Promise<Response> {
+  if (IS_DEMO) {
+    const { demoFetch } = await import('../demo/demoFetch');
+    return demoFetch(url, init);
+  }
+  return fetch(url, init);
+}
+
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const response = await fetch(buildUrl(path, options.query), {
+  const response = await send(buildUrl(path, options.query), {
     method: options.method ?? 'GET',
     headers: { Accept: 'application/json' },
     body: options.body ?? null,

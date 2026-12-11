@@ -1,7 +1,7 @@
-import { Ban, Copy, Upload, XCircle } from 'lucide-react';
+import { Ban, Copy, Download, Upload, XCircle } from 'lucide-react';
 import { useId, useRef, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
-import { ApiError } from '../api/client';
+import { ApiError, IS_DEMO } from '../api/client';
 import { useLenders, useUploadImport } from '../api/queries';
 import type { ImportBatch } from '../api/types';
 import { formatDateTime } from '../lib/format';
@@ -85,6 +85,13 @@ function UploadResult({ batch }: { batch: ImportBatch }) {
   );
 }
 
+/** Golden sample files from the repo, bundled with the live demo (copied into dist/samples). */
+const SAMPLE_FILES = [
+  { lenderCode: 'ACB', fileName: 'ACB_portfolio_20261201.csv', label: 'ACB · CSV' },
+  { lenderCode: 'HCFCU', fileName: 'HCFCU_loans_2026-12-01.json', label: 'HCFCU · JSON' },
+  { lenderCode: 'GCS', fileName: 'GCS_PORTFOLIO_20261201.xml', label: 'GCS · XML' },
+] as const;
+
 export function UploadForm() {
   const ids = { lender: useId(), file: useId(), hint: useId() };
   const lenders = useLenders();
@@ -126,6 +133,14 @@ export function UploadForm() {
   };
 
   const problem = upload.error instanceof ApiError ? upload.error.problem : null;
+
+  const uploadSample = async (sample: (typeof SAMPLE_FILES)[number]) => {
+    setLenderCode(sample.lenderCode);
+    setValidation(null);
+    const response = await fetch(`${import.meta.env.BASE_URL}samples/${sample.fileName}`);
+    const blob = await response.blob();
+    upload.mutate({ lenderCode: sample.lenderCode, file: new File([blob], sample.fileName) });
+  };
 
   return (
     <form onSubmit={onSubmit} noValidate data-testid="upload-form" aria-describedby={ids.hint}>
@@ -204,6 +219,45 @@ export function UploadForm() {
           </span>
         )}
       </div>
+
+      {IS_DEMO && (
+        <div
+          className="mt-4 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-sm"
+          data-testid="sample-files"
+        >
+          <p className="text-ink-muted">
+            No lender file handy? Import one of the repo&apos;s sample files. Each has deliberately
+            broken rows, and the results shown are what the real .NET engine reports.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SAMPLE_FILES.map((sample) => (
+              <span
+                key={sample.fileName}
+                className="inline-flex items-center overflow-hidden rounded-md border border-slate-300"
+              >
+                <button
+                  type="button"
+                  disabled={upload.isPending}
+                  className="px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-60"
+                  onClick={() => {
+                    void uploadSample(sample);
+                  }}
+                >
+                  Import {sample.label}
+                </button>
+                <a
+                  href={`${import.meta.env.BASE_URL}samples/${sample.fileName}`}
+                  download
+                  className="text-ink-muted border-l border-slate-300 px-2 py-1.5 hover:bg-slate-50"
+                  aria-label={`Download ${sample.fileName}`}
+                >
+                  <Download className="size-4" aria-hidden />
+                </a>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {upload.isError && (
         <div

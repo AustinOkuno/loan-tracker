@@ -1,0 +1,385 @@
+{
+  "ACB_portfolio_20261201.csv": {
+    "lenderCode": "ACB",
+    "batch": {
+      "totalRows": 12,
+      "acceptedRows": 5,
+      "rejectedRows": 7,
+      "insertedLoans": 5,
+      "updatedLoans": 0,
+      "unchangedLoans": 0,
+      "errorsByCode": {
+        "BALANCE_EXCEEDS_ORIGINAL": 1,
+        "DATE_ORDER": 2,
+        "DUPLICATE_LOAN": 1,
+        "FUTURE_DATE": 1,
+        "INVALID_AMOUNT": 1,
+        "INVALID_DATE": 1,
+        "INVALID_STATE": 1,
+        "INVALID_ZIP": 1,
+        "MALFORMED_RECORD": 1,
+        "NON_POSITIVE_AMOUNT": 1,
+        "POLICY_INCOMPLETE": 3,
+        "REQUIRED": 1,
+        "UNKNOWN_CODE": 2
+      },
+      "status": "CompletedWithErrors"
+    },
+    "errors": [
+      {
+        "rowNumber": 5,
+        "loanNumber": "ACB-0000005",
+        "field": "PropertyState",
+        "code": "INVALID_STATE",
+        "message": "PropertyState 'TZ' is not a USPS state or territory code.",
+        "rawValue": "TZ"
+      },
+      {
+        "rowNumber": 5,
+        "loanNumber": "ACB-0000005",
+        "field": "PropertyZip",
+        "code": "INVALID_ZIP",
+        "message": "PropertyZip '7820' is not a 5-digit ZIP or ZIP+4 (12345 or 12345-6789).",
+        "rawValue": "7820"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "ACB-0000006",
+        "field": "LoanType",
+        "code": "UNKNOWN_CODE",
+        "message": "LoanType 'ARM' is not a known LoanType code.",
+        "rawValue": "ARM"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "ACB-0000006",
+        "field": "OriginalBalance",
+        "code": "INVALID_AMOUNT",
+        "message": "OriginalBalance 'abc' is not a valid amount.",
+        "rawValue": "abc"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "ACB-0000006",
+        "field": "PrincipalBalance",
+        "code": "NON_POSITIVE_AMOUNT",
+        "message": "PrincipalBalance must not be negative.",
+        "rawValue": "-$1,000.00"
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "ACB-0000007",
+        "field": "MaturityDate",
+        "code": "DATE_ORDER",
+        "message": "MaturityDate 2019-08-01 must be after OriginationDate 2020-08-01.",
+        "rawValue": "08/01/2019"
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "ACB-0000007",
+        "field": "PrincipalBalance",
+        "code": "BALANCE_EXCEEDS_ORIGINAL",
+        "message": "PrincipalBalance 260000.00 exceeds OriginalBalance 240000.00; only a HELOC balance may exceed it.",
+        "rawValue": "$260,000.00"
+      },
+      {
+        "rowNumber": 8,
+        "loanNumber": "ACB-0000002",
+        "field": "LoanNumber",
+        "code": "DUPLICATE_LOAN",
+        "message": "LoanNumber 'ACB-0000002' already appeared earlier in this file.",
+        "rawValue": "ACB-0000002"
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "ACB-0000009",
+        "field": "BorrowerName",
+        "code": "REQUIRED",
+        "message": "BorrowerName is required.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "ACB-0000009",
+        "field": "OriginationDate",
+        "code": "INVALID_DATE",
+        "message": "OriginationDate '13/45/2020' is not a valid date in the format MM/dd/yyyy or M/d/yyyy.",
+        "rawValue": "13/45/2020"
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "ACB-0000009",
+        "field": "Policies[0].CoverageAmount",
+        "code": "POLICY_INCOMPLETE",
+        "message": "Policies[0].CoverageAmount is missing; a policy needs CoverageType, Carrier, PolicyNumber, CoverageAmount, EffectiveDate and ExpirationDate.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "ACB-0000009",
+        "field": "Policies[0].EffectiveDate",
+        "code": "POLICY_INCOMPLETE",
+        "message": "Policies[0].EffectiveDate is missing; a policy needs CoverageType, Carrier, PolicyNumber, CoverageAmount, EffectiveDate and ExpirationDate.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "ACB-0000009",
+        "field": "Policies[0].ExpirationDate",
+        "code": "POLICY_INCOMPLETE",
+        "message": "Policies[0].ExpirationDate is missing; a policy needs CoverageType, Carrier, PolicyNumber, CoverageAmount, EffectiveDate and ExpirationDate.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 10,
+        "loanNumber": "ACB-0000010",
+        "field": null,
+        "code": "MALFORMED_RECORD",
+        "message": "Expected 24 columns but found 5.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 11,
+        "loanNumber": "ACB-0000011",
+        "field": "FloodZone",
+        "code": "UNKNOWN_CODE",
+        "message": "FloodZone 'Z' is not a FEMA flood zone (A, AE, AH, AO, AR, A99, V, VE, X, B, C, D).",
+        "rawValue": "Z"
+      },
+      {
+        "rowNumber": 11,
+        "loanNumber": "ACB-0000011",
+        "field": "OriginationDate",
+        "code": "FUTURE_DATE",
+        "message": "OriginationDate 2027-01-15 is after the file date 2026-12-11.",
+        "rawValue": "01/15/2027"
+      },
+      {
+        "rowNumber": 11,
+        "loanNumber": "ACB-0000011",
+        "field": "Policies[1].ExpirationDate",
+        "code": "DATE_ORDER",
+        "message": "Policies[1].ExpirationDate 2025-01-15 must be after EffectiveDate 2026-01-15.",
+        "rawValue": "01/15/2025"
+      }
+    ]
+  },
+  "HCFCU_loans_2026-12-01.json": {
+    "lenderCode": "HCFCU",
+    "batch": {
+      "totalRows": 10,
+      "acceptedRows": 5,
+      "rejectedRows": 5,
+      "insertedLoans": 5,
+      "updatedLoans": 0,
+      "unchangedLoans": 0,
+      "errorsByCode": {
+        "DATE_ORDER": 1,
+        "INVALID_AMOUNT": 1,
+        "INVALID_DATE": 1,
+        "INVALID_ZIP": 1,
+        "MALFORMED_RECORD": 1,
+        "NON_POSITIVE_AMOUNT": 1,
+        "POLICY_INCOMPLETE": 2,
+        "REQUIRED": 1,
+        "UNKNOWN_CODE": 3
+      },
+      "status": "CompletedWithErrors"
+    },
+    "errors": [
+      {
+        "rowNumber": 5,
+        "loanNumber": "HC-2022-000654",
+        "field": "LoanType",
+        "code": "UNKNOWN_CODE",
+        "message": "LoanType 'Balloon' is not a known LoanType code.",
+        "rawValue": "Balloon"
+      },
+      {
+        "rowNumber": 5,
+        "loanNumber": "HC-2022-000654",
+        "field": "FloodZone",
+        "code": "UNKNOWN_CODE",
+        "message": "FloodZone 'Q' is not a FEMA flood zone (A, AE, AH, AO, AR, A99, V, VE, X, B, C, D).",
+        "rawValue": "Q"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "HC-2023-000987",
+        "field": "OriginalBalance",
+        "code": "NON_POSITIVE_AMOUNT",
+        "message": "OriginalBalance must be greater than zero.",
+        "rawValue": "0"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "HC-2023-000987",
+        "field": "OriginationDate",
+        "code": "INVALID_DATE",
+        "message": "OriginationDate '2023/02/30' is not a valid date in the format yyyy-MM-dd.",
+        "rawValue": "2023/02/30"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "HC-2023-000987",
+        "field": "Policies[0].CoverageType",
+        "code": "UNKNOWN_CODE",
+        "message": "Policies[0].CoverageType 'EARTHQUAKE' is not a known CoverageType code.",
+        "rawValue": "EARTHQUAKE"
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "HC-2017-000111",
+        "field": "PropertyState",
+        "code": "REQUIRED",
+        "message": "PropertyState is required.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "HC-2017-000111",
+        "field": "PropertyZip",
+        "code": "INVALID_ZIP",
+        "message": "PropertyZip '786661' is not a 5-digit ZIP or ZIP+4 (12345 or 12345-6789).",
+        "rawValue": "786661"
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "HC-2017-000111",
+        "field": "Policies[0].CoverageAmount",
+        "code": "INVALID_AMOUNT",
+        "message": "Policies[0].CoverageAmount 'twelve' is not a valid amount.",
+        "rawValue": "twelve"
+      },
+      {
+        "rowNumber": 8,
+        "loanNumber": "HC-2024-000222",
+        "field": null,
+        "code": "MALFORMED_RECORD",
+        "message": "'insurance' is a JSON Object, expected an array.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "HC-2016-000333",
+        "field": "Policies[0].CancellationDate",
+        "code": "DATE_ORDER",
+        "message": "Policies[0].CancellationDate 2026-08-01 must not be before EffectiveDate 2026-09-09.",
+        "rawValue": "2026-08-01"
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "HC-2016-000333",
+        "field": "Policies[1].Carrier",
+        "code": "POLICY_INCOMPLETE",
+        "message": "Policies[1].Carrier is missing; a policy needs CoverageType, Carrier, PolicyNumber, CoverageAmount, EffectiveDate and ExpirationDate.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 9,
+        "loanNumber": "HC-2016-000333",
+        "field": "Policies[1].PolicyNumber",
+        "code": "POLICY_INCOMPLETE",
+        "message": "Policies[1].PolicyNumber is missing; a policy needs CoverageType, Carrier, PolicyNumber, CoverageAmount, EffectiveDate and ExpirationDate.",
+        "rawValue": null
+      }
+    ]
+  },
+  "GCS_PORTFOLIO_20261201.xml": {
+    "lenderCode": "GCS",
+    "batch": {
+      "totalRows": 10,
+      "acceptedRows": 5,
+      "rejectedRows": 5,
+      "insertedLoans": 5,
+      "updatedLoans": 0,
+      "unchangedLoans": 0,
+      "errorsByCode": {
+        "BALANCE_EXCEEDS_ORIGINAL": 1,
+        "DUPLICATE_LOAN": 1,
+        "FUTURE_DATE": 1,
+        "INVALID_DATE": 1,
+        "INVALID_ZIP": 1,
+        "NON_POSITIVE_AMOUNT": 1,
+        "REQUIRED": 1,
+        "TOO_LONG": 1,
+        "UNKNOWN_CODE": 1
+      },
+      "status": "CompletedWithErrors"
+    },
+    "errors": [
+      {
+        "rowNumber": 4,
+        "loanNumber": "GCS-1000004",
+        "field": "PropertyZip",
+        "code": "INVALID_ZIP",
+        "message": "PropertyZip 'ABCDE' is not a 5-digit ZIP or ZIP+4 (12345 or 12345-6789).",
+        "rawValue": "ABCDE"
+      },
+      {
+        "rowNumber": 4,
+        "loanNumber": "GCS-1000004",
+        "field": "LoanType",
+        "code": "UNKNOWN_CODE",
+        "message": "LoanType 'Z' is not a known LoanType code.",
+        "rawValue": "Z"
+      },
+      {
+        "rowNumber": 5,
+        "loanNumber": "GCS-1000005-REFINANCE-2026-TRANCHE-B",
+        "field": "LoanNumber",
+        "code": "TOO_LONG",
+        "message": "LoanNumber is 36 characters long; the maximum is 30.",
+        "rawValue": "GCS-1000005-REFINANCE-2026-TRANCHE-B"
+      },
+      {
+        "rowNumber": 5,
+        "loanNumber": "GCS-1000005-REFINANCE-2026-TRANCHE-B",
+        "field": "OriginationDate",
+        "code": "FUTURE_DATE",
+        "message": "OriginationDate 2026-12-15 is after the file date 2026-12-11.",
+        "rawValue": "20261215"
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "GCS-1000006",
+        "field": "BorrowerName",
+        "code": "REQUIRED",
+        "message": "BorrowerName is required.",
+        "rawValue": null
+      },
+      {
+        "rowNumber": 6,
+        "loanNumber": "GCS-1000006",
+        "field": "Policies[0].CoverageAmount",
+        "code": "NON_POSITIVE_AMOUNT",
+        "message": "Policies[0].CoverageAmount must be greater than zero.",
+        "rawValue": "-5000"
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "GCS-1000007",
+        "field": "PrincipalBalance",
+        "code": "BALANCE_EXCEEDS_ORIGINAL",
+        "message": "PrincipalBalance 190000.00 exceeds OriginalBalance 185000.00; only a HELOC balance may exceed it.",
+        "rawValue": "190000.00"
+      },
+      {
+        "rowNumber": 7,
+        "loanNumber": "GCS-1000007",
+        "field": "Policies[0].ExpirationDate",
+        "code": "INVALID_DATE",
+        "message": "Policies[0].ExpirationDate '20270231' is not a valid date in the format yyyyMMdd.",
+        "rawValue": "20270231"
+      },
+      {
+        "rowNumber": 8,
+        "loanNumber": "GCS-1000001",
+        "field": "LoanNumber",
+        "code": "DUPLICATE_LOAN",
+        "message": "LoanNumber 'GCS-1000001' already appeared earlier in this file.",
+        "rawValue": "GCS-1000001"
+      }
+    ]
+  }
+}
